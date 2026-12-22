@@ -43,6 +43,8 @@ function expired() {
   account.loggedIn = false;
   write(ACCOUNT, account);
   setSync('로그인이 풀렸어요');
+  // 홈에 남은 로그아웃 버튼만 바꾼다. 세션이나 점수 화면은 건드리지 않는다
+  if (location.hash === '' || location.hash === '#') render();
 }
 async function send() {
   if (!account.loggedIn || !account.dirty) return true;
@@ -89,7 +91,8 @@ function signedIn({ name, state: remote }) {
   save();
 }
 async function logout() {
-  if (!(await push()) && account.dirty && !confirm('계정에 저장 못 한 진도가 있어요. 로그아웃하면 이 기기에서 지워져요. 그래도 할까요?')) return;
+  await push();
+  if (account.dirty && !confirm('계정에 저장 못 한 진도가 있어요. 로그아웃하면 이 기기에서 지워져요. 그래도 할까요?')) return;
   await api('POST', '/api/logout', {});
   state = emptyState();
   account = { name: null, loggedIn: false, dirty: false };
