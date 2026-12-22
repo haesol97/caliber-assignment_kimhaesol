@@ -4,11 +4,11 @@ const KEY = 'watmaew-thai-v2';
 const COURSES = {
   basic: {
     name: '생기초 글자', lessons: SCRIPT, art: 'img/arun.jpg', artName: '왓아룬', done: '방콕의 새벽 사원 왓아룬이 완성됐어요.',
-    file: 'Templo_Wat_Arun,_Bangkok,_Tailandia,_2013-08-22,_DD_30.jpg',
+    file: 'Phra_Prang_Wat_Arun_during_day.jpg',
   },
   talk: {
-    name: '생활 회화', lessons: LESSONS, art: 'img/palace.jpg', artName: '방콕 왕궁 벽화 회랑', done: '방콕 왕궁의 벽화 회랑이 완성됐어요.',
-    file: 'Gran_Palacio,_Bangkok,_Tailandia,_2013-08-22,_DD_40.jpg',
+    name: '생활 회화', lessons: LESSONS, art: 'img/palace.jpg', artName: '왓프라깨우 황금 탑', done: '방콕 왓프라깨우의 황금 탑이 완성됐어요.',
+    file: 'The_Three_Chedis,_Wat_Phra_Kaew.jpg',
   },
 };
 
@@ -115,8 +115,8 @@ const slotStyle = (slot) => `--r:${Math.floor(slot / N)};--c:${slot % N}`;
 const doneArt = (course) => el('img', { class: 'done-art', src: COURSES[course].art, alt: `${COURSES[course].artName} 그림` });
 
 const credit = (course) => el('p', { class: 'credit' }, '사진 ',
-  el('a', { href: `https://commons.wikimedia.org/wiki/File:${COURSES[course].file}`, target: '_blank', rel: 'noopener' }, 'Diego Delso'), ', ',
-  el('a', { href: 'https://creativecommons.org/licenses/by-sa/3.0/', target: '_blank', rel: 'noopener' }, 'CC BY-SA 3.0'), ', 정사각형으로 자름');
+  el('a', { href: `https://commons.wikimedia.org/wiki/File:${COURSES[course].file}`, target: '_blank', rel: 'noopener' }, 'Supanut Arunoprayote'), ', ',
+  el('a', { href: 'https://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), ', 정사각형으로 자름');
 
 function chooser() {
   const pick = (gender) => { state.gender = gender; save(); show(); };

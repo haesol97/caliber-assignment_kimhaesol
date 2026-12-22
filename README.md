@@ -20,6 +20,6 @@ node --test
 - 태국어 내용은 AI가 만든 초안으로, 태국인 검수 전입니다.
 
 ## 사진 출처
-퍼즐 그림은 Wikimedia Commons의 Diego Delso 사진을 정사각형으로 잘라 크기를 줄인 것이며, 같은 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)을 따릅니다.
-- `img/arun.jpg`: [Templo Wat Arun, DD 30](https://commons.wikimedia.org/wiki/File:Templo_Wat_Arun,_Bangkok,_Tailandia,_2013-08-22,_DD_30.jpg)
-- `img/palace.jpg`: [Gran Palacio, DD 40](https://commons.wikimedia.org/wiki/File:Gran_Palacio,_Bangkok,_Tailandia,_2013-08-22,_DD_40.jpg)
+퍼즐 그림은 Wikimedia Commons의 Supanut Arunoprayote 사진을 정사각형으로 잘라 크기를 줄인 것입니다. 원본 라이선스는 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)입니다.
+- `img/arun.jpg`: [Phra Prang Wat Arun during day](https://commons.wikimedia.org/wiki/File:Phra_Prang_Wat_Arun_during_day.jpg)
+- `img/palace.jpg`: [The Three Chedis, Wat Phra Kaew](https://commons.wikimedia.org/wiki/File:The_Three_Chedis,_Wat_Phra_Kaew.jpg)
