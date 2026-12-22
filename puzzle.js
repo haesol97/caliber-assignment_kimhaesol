@@ -7,6 +7,9 @@ const PAD = 70; // 볼록 튀어나온 부분의 여유
 const H = [[1, -1, 1], [-1, 1, -1]];
 const V = [[-1, 1], [1, -1], [-1, -1]];
 
+// 세션 i를 마치면 받는 조각. 순서대로 주면 자리를 생각할 필요가 없어서 섞는다
+const PIECE = [4, 0, 8, 2, 6, 3, 1, 7, 5];
+
 // 시계 방향 [위, 오른쪽, 아래, 왼쪽]. 1 볼록, -1 오목, 0 평평
 function edges(id) {
   const r = Math.floor(id / N), c = id % N;
@@ -46,4 +49,4 @@ function place(board, piece, slot) {
 
 const solved = (board) => board.every((piece, slot) => piece === slot);
 
-if (typeof module !== 'undefined') module.exports = { N, S, PAD, edges, piecePath, place, solved };
+if (typeof module !== 'undefined') module.exports = { N, S, PAD, PIECE, edges, piecePath, place, solved };

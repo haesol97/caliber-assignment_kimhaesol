@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" width="900" height="900">
+  <rect width="900" height="900" fill="#8fc6e8"/>
+  <rect y="250" width="900" height="220" fill="#b9ddef"/>
+  <circle cx="770" cy="120" r="62" fill="#ffd25e"/>
+  <g fill="#fff">
+    <path d="M60 150q20-55 75-35q35-50 85-10q55-5 50 45z"/>
+    <path d="M520 235q15-40 55-25q30-35 62-5q40-3 36 30z"/>
+  </g>
+  <path d="M360 80q22-22 44 0q22-22 44 0" fill="none" stroke="#23283f" stroke-width="7" stroke-linecap="round"/>
+  <!-- 북악산 -->
+  <path d="M420 620L640 300l90 110 60-60 110 140v130z" fill="#5d8f72"/>
+  <!-- 왓아룬 -->
+  <g stroke="#2456a6" stroke-width="5" fill="#f6f1e6">
+    <path d="M210 70l14 60h-28z" fill="#e3a12f"/>
+    <path d="M196 130h28l14 80h-56zM182 210h56l18 90h-92zM164 300h92l22 100H142zM132 400h156l22 100H110zM96 500h228v120H96z"/>
+    <path d="M70 430l20 70H50zM50 500h40v120H50zM350 430l20 70h-40zM330 500h40v120h-40z"/>
+  </g>
+  <g fill="#e4677e"><circle cx="210" cy="255" r="11"/><circle cx="185" cy="350" r="11"/><circle cx="235" cy="350" r="11"/></g>
+  <g fill="#2456a6"><circle cx="160" cy="450" r="12"/><circle cx="210" cy="450" r="12"/><circle cx="260" cy="450" r="12"/></g>
+  <path d="M180 620v-60q30-50 60 0v60z" fill="#23283f"/>
+  <!-- 광화문 -->
+  <path d="M520 340q120 30 130-10h90q10 40 130 10q-25 55-50 65H570q-25-10-50-65z" fill="#2f3550"/>
+  <path d="M580 405h230v45H580z" fill="#b5473a"/>
+  <path d="M500 450q90 25 105-5h180q15 30 105 5q-20 50-45 60H545q-25-10-45-60z" fill="#2f3550"/>
+  <path d="M560 510h270v30H560z" fill="#1f7a63"/>
+  <path d="M530 540h330v100H530z" fill="#d8d3c6"/>
+  <g fill="#23283f"><path d="M580 640v-45q28-45 56 0v45zM667 640v-60q28-45 56 0v60zM754 640v-45q28-45 56 0v45z"/></g>
+  <!-- 강 -->
+  <rect y="620" width="900" height="280" fill="#2b6e9e"/>
+  <g stroke="#8fc6e8" stroke-width="8" fill="none" stroke-linecap="round">
+    <path d="M40 690q30-20 60 0t60 0M620 720q30-20 60 0t60 0M330 850q30-20 60 0t60 0M700 860q30-20 60 0t60 0"/>
+  </g>
+  <path d="M250 750h270l-45 70H300z" fill="#8a4b2d"/>
+  <path d="M300 750q85-90 170 0z" fill="#e3a12f"/>
+  <path d="M520 750l55-35-12 40z" fill="#e4677e"/>
+  <g fill="#e4677e">
+    <path d="M110 830q-5-55 30-70q35 15 30 70q-30 15-60 0z"/>
+    <path d="M110 830q-55 0-65-50q45-5 65 50zM170 830q55 0 65-50q-45-5-65 50z"/>
+  </g>
+  <ellipse cx="140" cy="848" rx="90" ry="18" fill="#1f7a63"/>
+  <ellipse cx="800" cy="780" rx="55" ry="15" fill="#1f7a63"/>
+</svg>
