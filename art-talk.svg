@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 900" width="900" height="900">
+  <rect width="900" height="900" fill="#2c2f63"/>
+  <rect y="260" width="900" height="240" fill="#4a3f7a"/>
+  <rect y="450" width="900" height="180" fill="#8a4f7d"/>
+  <path d="M170 60a75 75 0 1 0 70 115a62 62 0 0 1-70-115z" fill="#ffe08a"/>
+  <g fill="#fff"><circle cx="330" cy="90" r="7"/><circle cx="420" cy="200" r="5"/><circle cx="520" cy="70" r="6"/><circle cx="820" cy="190" r="7"/><circle cx="60" cy="230" r="5"/></g>
+  <!-- 남산과 서울타워 -->
+  <path d="M460 620q200-260 440-120v120z" fill="#24584f"/>
+  <path d="M668 90h12v110h-12z" fill="#e4677e"/>
+  <path d="M640 200h68l10 55h-88z" fill="#f6f1e6"/>
+  <path d="M628 255h92v30h-92z" fill="#e4677e"/>
+  <path d="M655 285h38l12 185h-62z" fill="#cfd6ea"/>
+  <!-- 황금 쩨디 -->
+  <path d="M230 170l12 130h-24z" fill="#ffd25e"/>
+  <path d="M206 300h48l16 70h-80zM180 370h100q40 70 50 130H130q10-60 50-130zM120 500h220v45H120zM95 545h270v75H95z" fill="#e3a12f"/>
+  <path d="M160 500q70-160 140 0z" fill="#ffd25e"/>
+  <g fill="#b5473a"><path d="M20 520l60-80l60 80zM40 520h80v100H40z"/><path d="M370 500l55-70l55 70zM385 500h80v120h-80z"/></g>
+  <g fill="#ffe08a"><path d="M65 560h30v60H65zM410 555h30v65h-30z"/></g>
+  <!-- 등불 -->
+  <path d="M400 290q120 70 250-10" fill="none" stroke="#23283f" stroke-width="5"/>
+  <g fill="#ff8a5c"><ellipse cx="455" cy="345" rx="24" ry="30"/><ellipse cx="530" cy="355" rx="24" ry="30"/><ellipse cx="600" cy="340" rx="24" ry="30"/></g>
+  <!-- 길과 뚝뚝 -->
+  <rect y="620" width="900" height="280" fill="#23283f"/>
+  <path d="M0 760h900" stroke="#ffd25e" stroke-width="12" stroke-dasharray="60 45"/>
+  <path d="M110 700q20-60 90-60h90q40 0 55 60l20 60H110z" fill="#2456a6"/>
+  <path d="M135 690h75v-30q-60 0-75 30zM230 660v30h80q-15-30-35-30z" fill="#cfd6ea"/>
+  <g fill="#14182b" stroke="#cfd6ea" stroke-width="10"><circle cx="160" cy="775" r="36"/><circle cx="325" cy="775" r="36"/></g>
+  <!-- 음식 수레 -->
+  <path d="M560 690h220v90H560z" fill="#1f7a63"/>
+  <path d="M540 690q130-90 260 0z" fill="#e4677e"/>
+  <g fill="#fff"><circle cx="610" cy="722" r="16"/><circle cx="670" cy="722" r="16"/><circle cx="730" cy="722" r="16"/></g>
+  <g fill="#14182b" stroke="#cfd6ea" stroke-width="8"><circle cx="600" cy="800" r="22"/><circle cx="740" cy="800" r="22"/></g>
+  <path d="M430 860q25-40 50 0z" fill="#ffd25e"/>
+  <path d="M840 870q-10-70 30-90q10 50-30 90z" fill="#24584f"/>
+</svg>

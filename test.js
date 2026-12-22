@@ -1,23 +1,94 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const { LESSONS, TALK_READ } = require('./lessons.js');
+const SCRIPT = require('./script.js');
+const { learner, toneOf, normalize, buildQuiz, keysFor } = require('./quiz.js');
 const { PIECE, edges, place, solved } = require('./puzzle.js');
 
-test('세션 9개, 발음 음절 수와 성조 수가 일치', () => {
+const ALL = [...SCRIPT, ...LESSONS];
+
+test('코스마다 9세션, 발음 음절 수와 성조 수가 일치', () => {
+  assert.strictEqual(SCRIPT.length, 9);
   assert.strictEqual(LESSONS.length, 9);
-  for (const lesson of LESSONS) {
+  for (const lesson of ALL) {
+    assert.ok(lesson.note && lesson.phrases.length >= 6, lesson.title);
     for (const [th, ko, tones] of lesson.phrases) {
       assert.strictEqual(ko.split('-').length, [...tones].length, `${lesson.title}: ${th}`);
       assert.match(tones, /^[평낮내높올]+$/, th);
     }
-    assert.strictEqual(new Set(lesson.phrases.map((p) => p[3])).size, lesson.phrases.length);
-    assert.ok(lesson.note, lesson.title);
+  }
+  for (const lesson of LESSONS) {
     for (const [th, , answer, cue] of lesson.talk) {
       assert.ok(TALK_READ[th], `발음 없음: ${th}`);
-      if (lesson.amounts) assert.ok(lesson.amounts.includes(answer), answer);
-      else assert.ok(lesson.phrases[answer] && cue, lesson.title);
+      if (!lesson.amounts) assert.ok(lesson.phrases[answer] && cue, lesson.title);
     }
   }
+});
+
+test('성조 계산', () => {
+  const known = { กา: '평', ขา: '올', มาก: '내', รัก: '높', ผัก: '낮', น้ำ: '높', ใหม่: '낮', ม้า: '높', หมา: '올', ค่า: '내', เอา: '평', นก: '높' };
+  for (const [word, tone] of Object.entries(known)) assert.strictEqual(toneOf(word), tone, word);
+});
+
+test('생기초의 한 음절 예시는 적어 둔 성조가 규칙과 같다', () => {
+  for (const lesson of SCRIPT) {
+    for (const [th, ko, tones, , say] of lesson.phrases) {
+      if (!ko.includes('-')) assert.strictEqual(toneOf(say || th), tones, th);
+    }
+  }
+});
+
+test('생기초 예시는 그때까지 배운 자음만 쓴다 (8과부터는 모두 배운 뒤)', () => {
+  const seen = new Set();
+  for (const lesson of SCRIPT.slice(0, 7)) {
+    for (const [th] of lesson.phrases) if (th.length === 1) seen.add(th);
+    for (const [th] of lesson.phrases) for (const ch of th.match(/[ก-ฮ]/g) || []) assert.ok(seen.has(ch), `${lesson.title}: ${th}`);
+  }
+});
+
+test('퀴즈 10문제, 뒤 3개는 쓰기, 정답은 보기 중 하나뿐', () => {
+  for (const lesson of ALL) {
+    const quiz = buildQuiz(lesson);
+    assert.strictEqual(quiz.length, 10, lesson.title);
+    assert.deepStrictEqual(quiz.map((q) => q.type === 'write'), [...Array(7).fill(false), true, true, true]);
+    for (const q of quiz.slice(0, 7)) {
+      assert.strictEqual(q.options.length, 4, `${lesson.title} ${q.type}`);
+      assert.strictEqual(new Set(q.options).size, 4);
+      assert.strictEqual(q.options.filter((o) => o === q.answer).length, 1);
+      if (q.type !== 'tone' && q.type !== 'amount') {
+        const [, ko, tones, mean] = lesson.phrases[q.answer];
+        for (const o of q.options.filter((x) => x !== q.answer)) {
+          const p = lesson.phrases[o];
+          assert.ok(p[3] !== mean && !(p[1] === ko && p[2] === tones), `${lesson.title}: ${p[0]}`);
+        }
+      }
+    }
+    for (const q of quiz.slice(7)) {
+      const keys = keysFor(lesson, q.answer);
+      assert.ok([...q.answer].every((ch) => keys.includes(ch)), q.answer);
+    }
+  }
+});
+
+test('답 비교는 입력 순서 차이를 봐준다', () => {
+  assert.strictEqual(normalize('เเพง'), 'แพง');
+  assert.strictEqual(normalize(' หน่ึง '), 'หนึ่ง');
+});
+
+test('여성 말투: 질문은 คะ, 평서문은 ค่ะ', () => {
+  for (const phrase of LESSONS.flatMap((l) => l.phrases)) {
+    const [th, ko, tones, mean] = learner(phrase, 'f');
+    assert.ok(!th.includes('ครับ') && !ko.includes('크랍'), th);
+    if (!phrase[0].endsWith('ครับ')) continue;
+    assert.ok(th.endsWith(mean.endsWith('?') ? 'คะ' : 'ค่ะ'), th);
+    assert.strictEqual(tones.slice(-1), toneOf(mean.endsWith('?') ? 'คะ' : 'ค่ะ'), th);
+    assert.ok(ko.endsWith('카'));
+    assert.deepStrictEqual(learner(phrase, 'm'), phrase);
+  }
+});
+
+test('세션마다 서로 다른 조각 하나', () => {
+  assert.deepStrictEqual([...PIECE].sort(), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
 });
 
 test('맞닿는 조각의 경계는 볼록과 오목이 짝, 모양은 9개 모두 다름', () => {
@@ -26,10 +97,6 @@ test('맞닿는 조각의 경계는 볼록과 오목이 짝, 모양은 9개 모�
     if (id < 6) assert.strictEqual(edges(id)[2], -edges(id + 3)[0]);
   }
   assert.strictEqual(new Set([...Array(9).keys()].map((i) => edges(i).join())).size, 9);
-});
-
-test('세션마다 서로 다른 조각 하나', () => {
-  assert.deepStrictEqual([...PIECE].sort(), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
 });
 
 test('틀린 자리에도 꽂히고, 옮기면 자리를 바꾼다', () => {

@@ -1,13 +1,18 @@
-// 화면 전환과 저장. 주소의 #뒤가 화면: #(홈), #s3(세션), #puzzle
+// 화면 전환과 저장. 주소의 #뒤가 화면: #(홈), #basic-3(세션), #puzzle
 const app = document.getElementById('app');
-const KEY = 'watmaew-thai-v1';
+const KEY = 'watmaew-thai-v2';
+const COURSES = {
+  basic: { name: '생기초 글자', lessons: SCRIPT, art: 'art.svg', artName: '왓아룬과 광화문', done: '방콕의 왓아룬과 서울의 광화문이 한 장에 담겼어요.' },
+  talk: { name: '생활 회화', lessons: LESSONS, art: 'art-talk.svg', artName: '방콕과 서울의 밤', done: '황금 쩨디와 남산타워의 밤이 완성됐어요.' },
+};
 
+const emptyCourse = () => ({ done: [], board: Array(9).fill(null), at: {} });
 function load() {
-  const fresh = { done: [], board: Array(9).fill(null), at: {}, toneSeen: false };
+  const fresh = { gender: null, course: 'basic', toneSeen: false, basic: emptyCourse(), talk: emptyCourse() };
   try {
     const saved = JSON.parse(localStorage.getItem(KEY));
-    const ok = saved && Array.isArray(saved.done) && Array.isArray(saved.board) && saved.board.length === 9;
-    return ok ? { ...fresh, ...saved } : fresh;
+    const ok = (c) => c && Array.isArray(c.done) && Array.isArray(c.board) && c.board.length === 9 && c.at;
+    return saved && ok(saved.basic) && ok(saved.talk) && COURSES[saved.course] ? { ...fresh, ...saved } : fresh;
   } catch { return fresh; }
 }
 let state = load();
@@ -52,22 +57,19 @@ const cat = (name, say) => el('div', { class: 'cat' },
 const title = (text) => el('h1', { tabindex: '-1' }, text);
 // 화면 아래에 고정되는 다음 행동
 const dock = (...kids) => el('div', { class: 'dock' }, ...kids);
+const closeBar = (value, max) => el('header', { class: 'bar' },
+  el('a', { href: '#', 'aria-label': '닫고 홈으로' }, '✕'),
+  el('progress', { max, value, 'aria-label': '진행' }));
 
-function sound(th) {
+function sound(say) {
   return el('div', { class: 'sound' },
-    button('🔊 듣기', () => speak(th), 'listen'),
-    button('천천히', () => speak(th, 0.5), 'slow'),
+    button('🔊 듣기', () => speak(say), 'listen'),
+    button('천천히', () => speak(say, 0.5), 'slow'),
     !thaiVoice() && el('small', { class: 'voice-hint' }, '소리가 안 나면 기기 설정에서 태국어 음성을 추가하세요.'));
 }
 
 // 성조를 높낮이 선으로. 상자 24x16 안에서 위가 높은 소리
-const CONTOUR = {
-  평: 'M2 8H22',
-  낮: 'M2 11L22 14',
-  내: 'M2 6Q11 0 22 14',
-  높: 'M2 9Q14 8 22 2',
-  올: 'M2 9Q10 18 22 2',
-};
+const CONTOUR = { 평: 'M2 8H22', 낮: 'M2 11L22 14', 내: 'M2 6Q11 0 22 14', 높: 'M2 9Q14 8 22 2', 올: 'M2 9Q10 18 22 2' };
 const contour = (tone) => svg('svg', { viewBox: '0 0 24 16', class: 'contour', 'aria-hidden': 'true' }, svg('path', { d: CONTOUR[tone] }));
 
 // 발음과 성조: 음절마다 높낮이 선과 성조 이름을 붙인다
@@ -78,12 +80,10 @@ function reading(ko, tones) {
 
 function toneGuide() {
   const rows = [['평', '평평하게'], ['낮', '낮게 깔아서'], ['내', '올렸다가 뚝 떨어뜨려서'], ['높', '높게 살짝 올려서'], ['올', '내렸다가 올려서, 되묻듯이']];
-  const box = el('details', { class: 'guide', open: !state.toneSeen },
+  return el('details', { class: 'guide', open: !state.toneSeen },
     el('summary', {}, '성조 선 읽는 법'),
     el('p', {}, '태국어는 높낮이가 다르면 다른 말이 돼요.'),
     el('ul', {}, rows.map(([t, how]) => el('li', {}, contour(t), el('b', {}, t), ` ${how}`))));
-  box.addEventListener('toggle', () => { if (!box.open) { state.toneSeen = true; save(); } });
-  return box;
 }
 
 const shuffle = (list) => {
@@ -97,210 +97,278 @@ const shuffle = (list) => {
 
 // 조각 그림. clipPath id는 쓰는 곳(where)마다 달라야 한다
 const viewBox = `${-PAD} ${-PAD} ${S + PAD * 2} ${S + PAD * 2}`;
-function pieceSvg(id, where) {
+function pieceSvg(course, id, where) {
   const clip = `clip-${where}-${id}`;
   return svg('svg', { viewBox, 'aria-hidden': 'true' },
     svg('clipPath', { id: clip }, svg('path', { d: piecePath(id) })),
-    svg('image', { href: 'art.svg', x: -(id % N) * S, y: -Math.floor(id / N) * S, width: S * N, height: S * N, 'clip-path': `url(#${clip})` }),
+    svg('image', { href: COURSES[course].art, x: -(id % N) * S, y: -Math.floor(id / N) * S, width: S * N, height: S * N, 'clip-path': `url(#${clip})` }),
     svg('path', { d: piecePath(id), class: 'edge' }));
 }
 const holeSvg = (slot) => svg('svg', { viewBox, 'aria-hidden': 'true' }, svg('path', { d: piecePath(slot), class: 'hole' }));
 const slotStyle = (slot) => `--r:${Math.floor(slot / N)};--c:${slot % N}`;
-const doneArt = () => el('img', { class: 'done-art', src: 'art.svg', alt: '왓아룬과 광화문이 강가에 나란히 서 있는 그림' });
+const doneArt = (course) => el('img', { class: 'done-art', src: COURSES[course].art, alt: `${COURSES[course].artName} 그림` });
+
+function chooser() {
+  const pick = (gender) => { state.gender = gender; save(); show(); };
+  return [
+    title('어떤 말투로 배울까요?'),
+    cat('watmaew-greeting.png', '태국어는 말하는 사람에 따라 끝말이 달라요.'),
+    el('div', { class: 'options' },
+      button([el('b', {}, '남성 말투'), el('span', { lang: 'th' }, 'ครับ 크랍')], () => pick('m'), 'option'),
+      button([el('b', {}, '여성 말투'), el('span', { lang: 'th' }, 'ค่ะ / คะ 카')], () => pick('f'), 'option')),
+    el('p', { class: 'muted' }, '홈에서 언제든 바꿀 수 있어요.'),
+  ];
+}
 
 function home() {
-  const count = state.done.length;
+  const id = state.course;
+  const course = COURSES[id];
+  const mine = state[id];
+  const count = mine.done.length;
   // 하던 세션이 있으면 그것부터
-  const resume = LESSONS.findIndex((_, i) => state.at[i]);
-  const next = resume >= 0 ? resume : LESSONS.findIndex((_, i) => !state.done.includes(i));
-  const win = solved(state.board);
+  const resume = course.lessons.findIndex((_, i) => mine.at[i]);
+  const next = resume >= 0 ? resume : course.lessons.findIndex((_, i) => !mine.done.includes(i));
+  const win = solved(mine.board);
   const hero = el('a', { class: 'hero', href: '#puzzle', 'aria-label': `내 퍼즐, 조각 ${count}개 모음. 퍼즐판 열기` },
-    win ? doneArt() : el('div', { class: 'board mini' }, state.board.map((piece, slot) =>
+    win ? doneArt(id) : el('div', { class: 'board mini' }, mine.board.map((piece, slot) =>
       el('div', { class: `slot${piece !== null ? ' filled' : ''}`, style: slotStyle(slot) },
-        piece === null ? holeSvg(slot) : pieceSvg(piece, 'home')))),
+        piece === null ? holeSvg(slot) : pieceSvg(id, piece, 'home')))),
     el('span', {}, win ? '퍼즐 완성' : `조각 ${count} / 9`));
-  const say = win ? '방콕과 서울을 다 맞췄어요!'
-    : next < 0 ? '조각을 다 모았어요. 퍼즐을 눌러 맞춰 봐요.'
-      : count === 0 ? '싸왓디! 한 상황씩 모으면 그림이 완성돼요.' : '이어서 한 조각 더 모아 볼까요?';
   return [
     title('왓메우 태국어'),
+    el('div', { class: 'tabs', role: 'group', 'aria-label': '코스' }, Object.entries(COURSES).map(([key, c]) =>
+      el('button', { type: 'button', 'aria-pressed': String(key === id), onclick: () => { state.course = key; save(); render(); } }, c.name))),
     hero,
-    cat('watmaew-greeting.png', say),
-    el('h2', {}, '지금 필요한 상황'),
-    el('ul', { class: 'situations' }, LESSONS.map((lesson, i) => {
-      const done = state.done.includes(i);
-      const status = done ? '✓ 완료' : state.at[i] ? '하던 중' : '';
-      return el('li', {}, el('a', { href: `#s${i}`, class: done ? 'done' : '' },
-        el('strong', {}, lesson.title), el('span', {}, lesson.scene), status && el('em', {}, status)));
+    button(`말투: ${state.gender === 'f' ? '여성 (ค่ะ)' : '남성 (ครับ)'} · 바꾸기`, () => { state.gender = state.gender === 'f' ? 'm' : 'f'; save(); render(); }, 'link'),
+    el('h2', {}, id === 'basic' ? '순서대로 배우기' : '지금 필요한 상황'),
+    el('ul', { class: 'situations' }, course.lessons.map((lesson, i) => {
+      const done = mine.done.includes(i);
+      const status = done ? '✓ 완료' : mine.at[i] ? '하던 중' : '';
+      return el('li', {}, el('a', { href: `#${id}-${i}`, class: done ? 'done' : '' },
+        el('strong', {}, `${id === 'basic' ? `${i + 1}. ` : ''}${lesson.title}`), el('span', {}, lesson.scene), status && el('em', {}, status)));
     })),
-    el('p', { class: 'muted' }, '여행 회화 2개월(60조각), 3개월(90조각) 코스는 준비 중이에요.'),
-    next >= 0 && dock(el('a', { class: 'primary', href: `#s${next}` },
-      `${LESSONS[next].title} ${state.at[next] ? '이어서 하기' : '시작하기'}`)),
+    next >= 0 && dock(el('a', { class: 'primary', href: `#${id}-${next}` },
+      `${course.lessons[next].title} ${mine.at[next] ? '이어서 하기' : '시작하기'}`)),
     next < 0 && !win && dock(el('a', { class: 'primary', href: '#puzzle' }, '퍼즐 맞추기')),
   ];
 }
 
-// 세션: 배우기, 골라보기, 상황 연습. 위치는 state.at[i]에 저장
 let showSound = false; // '발음 보기'를 눌렀는지
-function session(i) {
-  const lesson = LESSONS[i];
-  const at = state.at[i] || { step: 0, n: 0 };
-  const total = [lesson.phrases.length, lesson.phrases.length, lesson.talk.length];
-  const go = (step, n) => {
-    state.at[i] = { step, n };
+let typed = '';        // 쓰기 문제에 친 글자
+let tries = 0;         // 쓰기 문제에서 틀린 횟수
+function resetQuestion() {
+  showSound = false;
+  typed = '';
+  tries = 0;
+}
+
+// 세션: 배우기(step 0) 다음 10문제 퀴즈(step 1). 위치와 점수는 at[i]에 저장
+function session(id, i) {
+  const lesson = COURSES[id].lessons[i];
+  const mine = state[id];
+  const at = mine.at[i] || { step: 0, n: 0 };
+  const go = (next) => {
+    mine.at[i] = next;
     save();
-    showSound = false;
+    resetQuestion();
     show();
     app.querySelector('[data-say]')?.click(); // 버튼을 누른 흐름 안이라 자동 재생이 된다
   };
-  const forward = () => {
-    state.toneSeen = true; // 첫 카드에서만 펼쳐 둔다
-    if (at.n + 1 < total[at.step]) return go(at.step, at.n + 1);
-    if (at.step < 2) return go(at.step + 1, 0);
-    const first = !state.done.includes(i);
-    if (first) state.done.push(i);
-    delete state.at[i];
-    save();
-    showReward(i, first);
-  };
-  const passed = total.slice(0, at.step).reduce((a, b) => a + b, 0) + at.n;
-  const head = el('header', { class: 'bar' },
-    el('a', { href: '#', 'aria-label': '닫고 홈으로' }, '✕'),
-    el('progress', { max: total[0] + total[1] + total[2], value: passed, 'aria-label': '세션 진행' }));
-  const heading = title(`${lesson.title} · ${['배우기', '골라보기', '상황 연습'][at.step]}`);
-  const listen = (th) => {
-    const box = sound(th);
+  const listen = (say) => {
+    const box = sound(say);
     box.querySelector('.listen').dataset.say = '';
     return box;
   };
+  const mineOf = (k) => learner(lesson.phrases[k], state.gender);
 
   if (at.step === 0) {
-    const [th, ko, tones, mean] = lesson.phrases[at.n];
-    return [head, heading,
+    const [th, ko, tones, mean, say] = mineOf(at.n);
+    const last = at.n + 1 === lesson.phrases.length;
+    const forward = () => {
+      state.toneSeen = true; // 첫 카드에서만 펼쳐 둔다
+      go(last ? { step: 1, n: 0, score: 0, missed: [] } : { step: 0, n: at.n + 1 });
+    };
+    const note = state.gender === 'f' && lesson.title === '인사'
+      ? '카는 여자가 문장 끝에 붙이는 공손한 말이에요. 평서문은 ค่ะ(내림), 질문은 คะ(높임). 남자는 크랍(ครับ)이에요.'
+      : lesson.note;
+    return [closeBar(at.n, lesson.phrases.length + 10), title(`${lesson.title} · 배우기`),
       cat('watmaew-teaching.png', `${lesson.scene}. 소리 내서 따라 해 봐요.`),
-      el('p', { class: 'thai', lang: 'th' }, th), reading(ko, tones), el('p', { class: 'mean' }, mean), listen(th),
-      el('p', { class: 'note' }, el('b', {}, '말 만드는 법 '), lesson.note),
+      el('p', { class: th.length <= 3 ? 'thai letter' : 'thai', lang: 'th' }, th), reading(ko, tones), el('p', { class: 'mean' }, mean), listen(say || th),
+      el('p', { class: 'note' }, el('b', {}, id === 'basic' ? '읽는 법 ' : '말 만드는 법 '), note),
       toneGuide(),
-      dock(at.n > 0 && button('이전', () => go(0, at.n - 1), 'back'), button('다음', forward, 'primary'))];
+      dock(at.n > 0 && button('이전', () => go({ step: 0, n: at.n - 1 }), 'back'),
+        button(last ? '퀴즈 10문제 풀기' : '다음', forward, 'primary'))];
   }
 
-  // 골라보기와 상황 연습은 같은 모양: 문제를 보여주고 보기 중 하나를 고른다
-  const talk = at.step === 2 ? lesson.talk[at.n] : null;
-  const amount = Boolean(talk && lesson.amounts); // 금액 알아듣기: 보기가 금액
-  const answer = talk ? talk[2] : at.n;
-  const toThai = !amount && (Boolean(talk) || at.n % 2 === 1);
-  const pool = amount ? lesson.amounts : lesson.phrases.map((_, k) => k);
-  const others = shuffle(pool.filter((k) => k !== answer)).slice(0, 2);
-  const [th, ko, tones, mean] = amount ? [] : lesson.phrases[answer];
+  const quiz = buildQuiz(lesson);
+  const q = quiz[at.n];
+  const head = [closeBar(lesson.phrases.length + at.n, lesson.phrases.length + 10), title(`퀴즈 ${at.n + 1} / 10`)];
   const feedback = el('div', { class: 'feedback', 'aria-live': 'polite' });
-  const options = el('div', { class: 'options' }, shuffle([answer, ...others]).map((k) => {
-    const phrase = amount ? null : lesson.phrases[k];
-    const label = amount ? k : toThai
-      ? [el('b', {}, phrase[1].replaceAll('-', '')), el('span', { lang: 'th' }, phrase[0])]
-      : phrase[3];
-    const b = button(label, () => {
-      if (k !== answer) {
-        b.disabled = true;
-        b.classList.add('wrong');
-        feedback.replaceChildren(el('div', { class: 'sheet no' }, el('p', {}, '아쉬워요. 다시 골라 봐요.')));
+
+  const finish = (right, label, detail) => {
+    const score = at.score + (right ? 1 : 0);
+    const missed = right ? at.missed : [...at.missed, label];
+    const forward = () => {
+      if (at.n + 1 < quiz.length) return go({ step: 1, n: at.n + 1, score, missed });
+      const first = !mine.done.includes(i);
+      if (first) mine.done.push(i);
+      delete mine.at[i];
+      save();
+      resetQuestion();
+      showReward(id, i, first, score, missed);
+    };
+    feedback.replaceChildren(el('div', { class: `sheet ${right ? 'yes' : 'told'}` },
+      el('p', {}, el('b', {}, right ? '맞았어요! ' : '정답을 알려 줄게요. ')), detail,
+      button(at.n + 1 < quiz.length ? '다음 문제' : '결과 보기', forward, 'primary')));
+    feedback.querySelector('.primary').focus({ preventScroll: true });
+  };
+  const answerView = (th, ko, tones, mean) => [el('p', {}, el('span', { lang: 'th', class: 'answer' }, th), ` ${mean}`), reading(ko, tones)];
+
+  // 글자를 못 읽어도 되게: 발음 보기. 음성이 없으면 처음부터 보여 준다
+  const peek = (text) => (showSound || !thaiVoice()
+    ? el('p', { class: 'heard' }, text)
+    : button('발음 보기', (e) => { showSound = true; e.target.replaceWith(el('p', { class: 'heard' }, text)); }, 'link'));
+  const thaiBig = (th) => el('p', { class: 'thai', lang: 'th' }, th);
+
+  if (q.type === 'write') {
+    const answer = q.answer === 'ครับ' && state.gender === 'f' ? 'ค่ะ' : q.answer;
+    const input = el('input', { class: 'write', lang: 'th', inputmode: 'none', autocomplete: 'off', 'aria-label': '태국어 답 쓰기', oninput: (e) => { typed = e.target.value; } });
+    input.value = typed;
+    const set = (value) => { input.value = typed = value; };
+    const keys = el('div', { class: 'keys' }, keysFor(lesson, answer).map((ch) =>
+      el('button', { type: 'button', lang: 'th', onclick: () => set(typed + ch) }, /[ัิ-ฺ็-๎]/.test(ch) ? `◌${ch}` : ch)),
+      button('⌫ 지우기', () => set(typed.slice(0, -1)), 'erase'));
+    const check = button('확인', () => {
+      if (!typed) return;
+      const right = normalize(typed) === normalize(answer);
+      if (!right && ++tries < 2) {
+        feedback.replaceChildren(el('div', { class: 'sheet no' }, el('p', {}, '아쉬워요. 한 번 더 써 봐요.')));
         feedback.scrollIntoView({ block: 'nearest' });
         return;
       }
-      b.classList.add('right');
+      keys.remove();
+      check.remove();
+      input.readOnly = true;
+      speak(answer);
+      // 한 번에 맞혀야 점수
+      finish(right && tries === 0, `${answer} ${q.prompt}`, el('p', {}, el('span', { lang: 'th', class: 'answer' }, answer), ` ${q.prompt}`));
+    }, 'primary check');
+    return [...head,
+      el('p', { class: 'mean big' }, q.prompt),
+      el('p', { class: 'muted' }, '아래 글자를 눌러 태국어로 쓰세요. 보이는 대로 왼쪽부터, 위아래 글자는 자음 다음에.'),
+      input, keys, check, feedback];
+  }
+
+  // 고르기 문제
+  const PROMPT = { say: '태국어로 뭐라고 할까요?', hear: '무슨 소리일까요?', read: '읽어 보세요. 무슨 뜻일까요?', tone: '이 말의 성조는?' };
+  let question, label, explain, say, missed;
+  if (q.type === 'talk' || q.type === 'amount') {
+    const [th, meaning] = lesson.talk[q.talk];
+    say = th;
+    question = [cat('watmaew-waiting.png', q.type === 'amount' ? lesson.ask : `${q.cue}.`),
+      thaiBig(th), listen(th), peek(TALK_READ[th]),
+      q.type === 'talk' && el('details', {}, el('summary', {}, '뜻 보기'), meaning)];
+  }
+  if (q.type === 'amount') {
+    label = (o) => o;
+    explain = () => el('p', {}, `${q.answer}이에요.`);
+    missed = `금액 ${q.answer}`;
+  } else {
+    const [th, ko, tones, mean, spoken] = mineOf(q.type === 'tone' ? q.k : q.answer);
+    say = say || spoken || th;
+    explain = () => answerView(th, ko, tones, mean);
+    missed = `${th} ${mean}`;
+    if (q.type === 'tone') question = [el('p', { class: 'muted' }, PROMPT.tone), thaiBig(th), el('p', { class: 'heard' }, `${ko} (${mean})`), listen(say)];
+    if (q.type === 'say') question = [el('p', { class: 'muted' }, PROMPT.say), el('p', { class: 'mean big' }, `"${mean}"`)];
+    if (q.type === 'hear') question = [el('p', { class: 'muted' }, PROMPT.hear), listen(say), peek(ko.replaceAll('-', ' '))];
+    if (q.type === 'read') question = [el('p', { class: 'muted' }, PROMPT.read), thaiBig(th)];
+    label = q.type === 'tone' ? (o) => [contour(o), ` ${o}`]
+      : q.type === 'say' ? (o) => [el('b', {}, mineOf(o)[1].replaceAll('-', '')), el('span', { lang: 'th' }, mineOf(o)[0])]
+        : (o) => mineOf(o)[3];
+  }
+  const options = el('div', { class: 'options' }, shuffle(q.options).map((o) => {
+    const b = button(label(o), () => {
+      const right = o === q.answer;
       for (const other of options.children) other.disabled = true;
-      speak(amount ? talk[0] : th);
-      feedback.replaceChildren(el('div', { class: 'sheet yes' },
-        el('p', {}, el('b', {}, '맞았어요! '), amount ? `${k}이에요.` : mean),
-        !amount && reading(ko, tones),
-        button('다음', forward, 'primary')));
-      feedback.querySelector('.primary').focus({ preventScroll: true });
+      b.classList.add(right ? 'right' : 'wrong');
+      options.querySelector(`[data-o="${q.answer}"]`).classList.add('right');
+      speak(say);
+      finish(right, missed, explain());
       b.scrollIntoView({ block: 'nearest' });
     }, 'option');
+    b.dataset.o = o;
     return b;
   }));
-
-  // 상대의 말: 글자를 못 읽어도 되게 소리와 발음 보기를 함께 둔다
-  const heard = (text, ko2, meaning) => [
-    el('p', { class: 'thai', lang: 'th' }, text),
-    showSound && el('p', { class: 'heard' }, ko2),
-    listen(text),
-    el('div', { class: 'peek' },
-      !showSound && button('발음 보기', (e) => {
-        showSound = true;
-        e.target.replaceWith(el('p', { class: 'heard' }, ko2));
-      }, 'link'),
-      meaning && el('details', {}, el('summary', {}, '뜻 보기'), meaning)),
-  ];
-
-  const question = talk ? [
-    cat('watmaew-waiting.png', amount ? lesson.ask : `${talk[3]}.`),
-    heard(talk[0], TALK_READ[talk[0]], amount ? null : talk[1]),
-  ] : toThai ? [el('p', { class: 'mean big' }, `"${mean}"`), el('p', { class: 'muted' }, '태국어로 뭐라고 할까요?')]
-    : [heard(th, ko.replaceAll('-', ''), null), el('p', { class: 'muted' }, '무슨 뜻일까요?')];
-
-  return [head, heading, ...question.flat(), options, feedback];
+  return [...head, ...question, options, feedback];
 }
 
-function showReward(i, first) {
-  app.replaceChildren(
-    title(first ? '퍼즐 조각을 받았어요' : '복습을 마쳤어요'),
-    el('div', { class: 'reward' }, pieceSvg(PIECE[i], 'reward')),
-    cat('giggle.webp', first ? `"${LESSONS[i].title}" 끝! 이 조각은 어디에 들어갈까요?` : '이 상황의 조각은 이미 가지고 있어요.'),
-    dock(el('a', { class: 'back', href: '#' }, '홈으로'), el('a', { class: 'primary', href: '#puzzle' }, '퍼즐 맞추기')));
+function showReward(id, i, first, score, missed) {
+  const lesson = COURSES[id].lessons[i];
+  app.replaceChildren(...[
+    title(`10문제 중 ${score}개 맞았어요`),
+    el('div', { class: 'reward' }, pieceSvg(id, PIECE[i], 'reward')),
+    cat('giggle.webp', first ? `"${lesson.title}" 끝! 퍼즐 조각 하나를 받았어요.` : '복습 끝! 이 조각은 이미 가지고 있어요.'),
+    missed.length && el('h2', {}, '다시 볼 것'),
+    missed.length && el('ul', {}, missed.map((m) => el('li', {}, m))),
+    dock(el('a', { class: 'back', href: '#' }, '홈으로'), el('a', { class: 'primary', href: '#puzzle' }, '퍼즐 맞추기')),
+  ].filter(Boolean));
   scrollTo(0, 0);
   app.querySelector('h1').focus();
 }
 
 let picked = null; // 퍼즐에서 지금 고른 조각
 function puzzle() {
-  const owned = state.done.map((i) => PIECE[i]).filter((p) => !state.board.includes(p));
-  const name = (piece) => LESSONS[PIECE.indexOf(piece)].title;
+  const id = state.course;
+  const course = COURSES[id];
+  const mine = state[id];
+  const owned = mine.done.map((i) => PIECE[i]).filter((p) => !mine.board.includes(p));
+  const name = (piece) => course.lessons[PIECE.indexOf(piece)].title;
   // 다시 그려도 키보드 위치가 유지되게 같은 data-key에 포커스를 돌려준다
   const redraw = (key) => { render(); app.querySelector(`[data-key="${key}"]`)?.focus(); };
   const drop = (slot) => {
-    const there = state.board[slot];
+    const there = mine.board[slot];
     if (picked === null) picked = there;
     else if (picked === there) picked = null;
-    else { state.board = place(state.board, picked, slot); picked = null; save(); }
+    else { mine.board = place(mine.board, picked, slot); picked = null; save(); }
     redraw(`slot-${slot}`);
   };
   const back = el('header', { class: 'bar' }, el('a', { href: '#' }, '← 홈으로'));
-  if (solved(state.board)) {
-    return [back, title('완성!'), doneArt(), cat('giggle.webp', '방콕의 왓아룬과 서울의 광화문이 한 장에 담겼어요.')];
+  if (solved(mine.board)) {
+    return [back, title('완성!'), doneArt(id), cat('giggle.webp', course.done)];
   }
-  const board = el('div', { class: 'board' }, state.board.map((piece, slot) => el('button', {
+  const board = el('div', { class: 'board' }, mine.board.map((piece, slot) => el('button', {
     type: 'button', 'data-key': `slot-${slot}`,
     class: `slot${piece !== null && piece === picked ? ' picked' : ''}${piece !== null ? ' filled' : ''}`,
     style: slotStyle(slot),
     'aria-label': `${slot + 1}번 자리, ${piece === null ? '비어 있음' : `${name(piece)} 조각`}`,
     onclick: () => drop(slot),
-  }, piece === null ? holeSvg(slot) : pieceSvg(piece, 'board'))));
-  const hint = !state.done.length ? '상황 하나를 마치면 첫 조각이 생겨요.'
+  }, piece === null ? holeSvg(slot) : pieceSvg(id, piece, 'board'))));
+  const hint = !mine.done.length ? '세션 하나를 마치면 첫 조각이 생겨요.'
     : picked !== null ? '꽂을 자리를 누르세요. 틀려도 괜찮아요.'
       : owned.length ? '조각을 누른 다음 자리를 누르세요.' : '모양이 안 맞는 곳을 눌러 옮겨 보세요.';
   return [
-    back, title('내 퍼즐'),
+    back, title(`${course.name} 퍼즐`),
     el('p', { class: 'muted', 'aria-live': 'polite' }, hint),
     board,
     el('div', { class: 'tray' }, owned.map((p) => el('button', {
       type: 'button', 'data-key': `tray-${p}`, class: p === picked ? 'picked' : '',
       'aria-pressed': String(p === picked), 'aria-label': `${name(p)} 조각`,
       onclick: () => { picked = picked === p ? null : p; redraw(`tray-${p}`); },
-    }, pieceSvg(p, 'tray')))),
+    }, pieceSvg(id, p, 'tray')))),
   ];
 }
 
 function render() {
-  const hash = location.hash.slice(1);
-  const n = /^s\d$/.test(hash) ? Number(hash[1]) : -1;
-  const open = n >= 0 && n < LESSONS.length;
-  app.replaceChildren(...(open ? session(n) : hash === 'puzzle' ? puzzle() : home()).filter(Boolean));
+  const m = location.hash.match(/^#(basic|talk)-([0-8])$/);
+  if (m) state.course = m[1];
+  const view = !state.gender ? chooser() : m ? session(m[1], Number(m[2])) : location.hash === '#puzzle' ? puzzle() : home();
+  app.replaceChildren(...view.filter(Boolean));
 }
 const show = () => { render(); scrollTo(0, 0); app.querySelector('h1')?.focus({ preventScroll: true }); };
 
 addEventListener('hashchange', () => {
   picked = null;
-  showSound = false;
+  resetQuestion();
   synth?.cancel();
   show();
   app.querySelector('[data-say]')?.click();

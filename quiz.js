@@ -1,0 +1,89 @@
+// 말투, 성조 계산, 퀴즈 구성. 화면과 무관한 순수 함수만 둔다.
+// 문장 형식: [태국어, 한글 발음, 성조, 뜻, 읽어 줄 글(없으면 태국어)]
+
+// 여성 말투: 끝의 ครับ을 평서문은 ค่ะ(내), 질문은 คะ(높)로. 질문인지는 뜻의 물음표로 안다.
+function learner(phrase, gender) {
+  const [th, ko, tones, mean, ...rest] = phrase;
+  if (gender !== 'f' || !th.endsWith('ครับ')) return phrase;
+  const ask = mean.endsWith('?');
+  return [th.slice(0, -4) + (ask ? 'คะ' : 'ค่ะ'), ko.replace(/크랍$/, '카'), tones.slice(0, -1) + (ask ? '높' : '내'), mean, ...rest];
+}
+
+// 한 음절의 성조. 이 앱의 예시 범위만 다룬다(선행 자음 อ, 불규칙어는 제외).
+const MID = 'กจฎฏดตบปอ';
+const HIGH = 'ขฃฉฐถผฝศษสห';
+const STOP = 'กขคฆจฉชซฌฎฏฐฑฒดตถทธบปผฝพฟภศษส';
+function toneOf(word) {
+  const mark = (word.match(/[่-๋]/) || [''])[0];
+  const chars = word.replace(/[่-๋]/g, '');
+  let body = chars.replace(/^[เแโไใ]/, '');
+  let cls = MID.includes(body[0]) ? 'mid' : HIGH.includes(body[0]) ? 'high' : 'low';
+  if (body[0] === 'ห' && 'งญนมยรลว'.includes(body[1] || ' ')) body = body.slice(1); // ห นำ: 고자음 취급
+  const rest = body.slice(1);
+  const last = rest.slice(-1);
+  const glide = /^[ไใ]/.test(chars) || rest.includes('ำ') || (chars[0] === 'เ' && rest.endsWith('า'));
+  const final = /[ก-ฮ]/.test(last) && last !== 'อ' ? last : '';
+  const short = /[ะัิึุ็]/.test(rest) || (final && !/[าีืูอ]/.test(rest) && !/^[เแโ]/.test(chars));
+  const dead = !glide && (final ? STOP.includes(final) : /[ะิึุ]$/.test(rest));
+  if (mark === '๊') return '높';
+  if (mark === '๋') return '올';
+  if (mark === '่') return cls === 'low' ? '내' : '낮';
+  if (mark === '้') return cls === 'low' ? '높' : '내';
+  if (!dead) return cls === 'high' ? '올' : '평';
+  if (cls !== 'low') return '낮';
+  return short ? '높' : '내';
+}
+
+// 손으로 친 답 비교: 공백, เ 두 번, 성조 부호를 모음보다 먼저 친 경우를 맞춘다
+const normalize = (text) => text.replace(/\s/g, '').replace(/เเ/g, 'แ').replace(/ํา/g, 'ำ')
+  .replace(/([่-๋])([ัิ-ู็])/g, '$2$1');
+
+// 헷갈리는 보기부터: 글자가 많이 겹치는 순
+const likeness = (a, b) => [...new Set(a)].filter((ch) => b.includes(ch)).length;
+
+// k번 문장의 보기 4개. 소리, 뜻, 글자가 같은 것은 빼서 정답이 하나만 남는다
+function choices(phrases, k, count = 4) {
+  const [th, ko, tones, mean] = phrases[k];
+  const others = phrases.map((_, j) => j).filter((j) => {
+    const p = phrases[j];
+    return j !== k && p[0] !== th && p[3] !== mean && !(p[1] === ko && p[2] === tones);
+  }).sort((a, b) => likeness(th, phrases[b][0]) - likeness(th, phrases[a][0]) || a - b);
+  return [k, ...others.slice(0, count - 1)];
+}
+
+// 세션이 끝나면 10문제. 앞 7개는 고르기, 뒤 3개는 직접 쓰기. 문제 순서는 항상 같다
+function buildQuiz(lesson) {
+  const len = lesson.phrases.length;
+  const pick = [0, 2, 4, 6, 1, 3, 5].map((i) => i % len);
+  const types = lesson.talk ? ['say', 'hear', 'talk', 'say', 'talk', 'hear', 'talk']
+    : lesson.tone ? ['tone', 'hear', 'read', 'tone', 'hear', 'read', 'tone']
+      : ['read', 'hear', 'say', 'read', 'hear', 'say', 'read'];
+  let talked = 0, used = 0;
+  const choose = types.map((type) => {
+    if (type === 'talk') {
+      const [, , answer, cue] = lesson.talk[talked];
+      const n = talked++;
+      if (lesson.amounts) {
+        return { type: 'amount', talk: n, answer, options: [answer, ...lesson.amounts.filter((a) => a !== answer).slice(0, 3)] };
+      }
+      return { type, talk: n, answer, cue, options: choices(lesson.phrases, answer) };
+    }
+    const k = pick[used++];
+    if (type === 'tone') {
+      const answer = lesson.phrases[k][2];
+      return { type, k, answer, options: [answer, ...[...'평낮내높올'].filter((t) => t !== answer).slice(0, 3)] };
+    }
+    return { type, k, answer: k, options: choices(lesson.phrases, k) };
+  });
+  return [...choose, ...lesson.write.map(([text, prompt]) => ({ type: 'write', answer: text, prompt }))];
+}
+
+// 쓰기 자판: 답에 든 글자와 헷갈릴 글자 5개
+function keysFor(lesson, answer) {
+  const need = [...new Set(answer)];
+  const extra = [...new Set([...lesson.phrases.map((p) => p[0]).join(''), ...'กคดตนมาีะ่้'])]
+    .filter((ch) => ch.trim() && !need.includes(ch)).slice(0, 5);
+  return [...need, ...extra].sort();
+}
+
+if (typeof module !== 'undefined') module.exports = { learner, toneOf, normalize, choices, buildQuiz, keysFor };

@@ -80,7 +80,6 @@ summary { min-height: 2.75rem; padding-top: .6rem; cursor: pointer; }
 .sheet.no { position: static; margin: 0; border-radius: .9rem; background: #fbe3e8; }
 .sheet.no p { margin: 0; }
 .feedback { min-height: 1px; }
-.feedback:has(.yes) { height: 13rem; }
 
 /* 퍼즐: 조각 svg는 볼록한 부분만큼 칸 밖으로 넘친다 (PAD/S = 23.33%) */
 .board { position: relative; aspect-ratio: 1; width: min(100% - 2.5rem, 48vh); margin: 1.75rem auto; background: var(--white); }
@@ -97,6 +96,22 @@ summary { min-height: 2.75rem; padding-top: .6rem; cursor: pointer; }
 .reward { width: min(70%, 40vh); aspect-ratio: 1; margin: 0 auto 1rem; }
 .done-art { display: block; width: 100%; height: auto; margin: 0 auto .75rem; border-radius: .9rem; }
 
+.thai.letter { font-size: 4rem; text-align: center; }
+.tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .75rem; }
+.tabs button { min-height: 2.75rem; border: 1px solid var(--line); border-radius: .9rem; background: var(--white); font-weight: 700; }
+.tabs button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--white); }
+.option .contour { vertical-align: middle; }
+.sheet.told { background: #fdf3df; }
+.answer { font: 700 1.4rem var(--thai); }
+.feedback:has(.told) { height: 14rem; }
+.feedback:has(.yes) { height: 14rem; }
+.sheet.yes, .sheet.told { max-height: 55vh; overflow: auto; }
+.write { width: 100%; min-height: 3.75rem; margin-bottom: .75rem; padding: 0 1rem; border: 2px solid var(--line); border-radius: .9rem; background: var(--white); color: var(--ink); font: 700 2rem var(--thai); text-align: center; }
+.keys { display: grid; grid-template-columns: repeat(5, 1fr); gap: .4rem; margin-bottom: .75rem; }
+.keys button { min-height: 2.9rem; border: 1px solid var(--line); border-radius: .6rem; background: var(--white); font: 500 1.4rem var(--thai); }
+.keys .erase { grid-column: span 2; font: 500 .9rem 'IBM Plex Sans KR', sans-serif; }
+.check { width: 100%; min-height: 3.25rem; }
+
 @media (prefers-reduced-motion: no-preference) {
   main > .done-art { animation: reveal 1.2s ease-out; }
   @keyframes reveal { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
@@ -105,6 +120,7 @@ summary { min-height: 2.75rem; padding-top: .6rem; cursor: pointer; }
 /* 낮은 화면: 문장과 버튼이 한 화면에 들어오게 */
 @media (max-height: 700px) {
   .thai { font-size: 1.6rem; }
+  .thai.letter { font-size: 3.25rem; line-height: 1.4; }
   .cat img { width: 3.25rem; height: 4rem; }
   .syl { min-width: 2.25rem; padding-inline: .25rem; }
   .hero .board { margin-top: .75rem; }
