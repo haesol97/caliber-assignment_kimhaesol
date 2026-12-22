@@ -33,9 +33,9 @@ h1:focus { outline: none; }
 .bubble { margin: 0; padding: .7rem 1rem; background: var(--white); border-radius: 1rem 1rem 1rem .2rem; }
 
 /* 홈: 퍼즐이 주인공 */
-.hero { display: block; margin: 0 -.25rem 1.25rem; padding: 1.25rem 1.25rem .75rem; border-radius: 1.25rem; background: var(--ink); color: var(--white); text-align: center; text-decoration: none; }
+.hero { display: block; margin: 0 -.25rem 1.25rem; padding: 1.25rem 1.25rem .75rem; border-radius: 1.25rem; background: #000; color: var(--white); text-align: center; text-decoration: none; }
 .hero .board { max-width: min(15rem, 32vh); margin: 0 auto .75rem; background: transparent; }
-.hero .hole { stroke: #7d86ad; }
+.hero .hole { stroke: #8c8c8c; }
 .hero .done-art { max-width: 17rem; }
 .hero span { font-weight: 700; }
 .situations { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; list-style: none; margin: 0 0 1rem; padding: 0; }
