@@ -18,3 +18,8 @@ node --test
 - 설계: [docs/design.md](docs/design.md)
 - 왓메우는 제작자의 기존 캐릭터이며 이번 과제 전에 만든 이미지입니다.
 - 태국어 내용은 AI가 만든 초안으로, 태국인 검수 전입니다.
+
+## 사진 출처
+퍼즐 그림은 Wikimedia Commons의 Diego Delso 사진을 정사각형으로 잘라 크기를 줄인 것이며, 같은 [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)을 따릅니다.
+- `img/arun.jpg`: [Templo Wat Arun, DD 30](https://commons.wikimedia.org/wiki/File:Templo_Wat_Arun,_Bangkok,_Tailandia,_2013-08-22,_DD_30.jpg)
+- `img/palace.jpg`: [Gran Palacio, DD 40](https://commons.wikimedia.org/wiki/File:Gran_Palacio,_Bangkok,_Tailandia,_2013-08-22,_DD_40.jpg)

@@ -97,6 +97,7 @@ summary { min-height: 2.75rem; padding-top: .6rem; cursor: pointer; }
 .done-art { display: block; width: 100%; height: auto; margin: 0 auto .75rem; border-radius: .9rem; }
 
 .thai.letter { font-size: 4rem; text-align: center; }
+.credit { font-size: .75rem; color: #5b6280; }
 .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; margin-bottom: .75rem; }
 .tabs button { min-height: 2.75rem; border: 1px solid var(--line); border-radius: .9rem; background: var(--white); font-weight: 700; }
 .tabs button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--white); }

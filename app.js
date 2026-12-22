@@ -2,8 +2,14 @@
 const app = document.getElementById('app');
 const KEY = 'watmaew-thai-v2';
 const COURSES = {
-  basic: { name: '생기초 글자', lessons: SCRIPT, art: 'art.svg', artName: '왓아룬과 광화문', done: '방콕의 왓아룬과 서울의 광화문이 한 장에 담겼어요.' },
-  talk: { name: '생활 회화', lessons: LESSONS, art: 'art-talk.svg', artName: '방콕과 서울의 밤', done: '황금 쩨디와 남산타워의 밤이 완성됐어요.' },
+  basic: {
+    name: '생기초 글자', lessons: SCRIPT, art: 'img/arun.jpg', artName: '왓아룬', done: '방콕의 새벽 사원 왓아룬이 완성됐어요.',
+    file: 'Templo_Wat_Arun,_Bangkok,_Tailandia,_2013-08-22,_DD_30.jpg',
+  },
+  talk: {
+    name: '생활 회화', lessons: LESSONS, art: 'img/palace.jpg', artName: '방콕 왕궁 벽화 회랑', done: '방콕 왕궁의 벽화 회랑이 완성됐어요.',
+    file: 'Gran_Palacio,_Bangkok,_Tailandia,_2013-08-22,_DD_40.jpg',
+  },
 };
 
 const emptyCourse = () => ({ done: [], board: Array(9).fill(null), at: {} });
@@ -107,6 +113,10 @@ function pieceSvg(course, id, where) {
 const holeSvg = (slot) => svg('svg', { viewBox, 'aria-hidden': 'true' }, svg('path', { d: piecePath(slot), class: 'hole' }));
 const slotStyle = (slot) => `--r:${Math.floor(slot / N)};--c:${slot % N}`;
 const doneArt = (course) => el('img', { class: 'done-art', src: COURSES[course].art, alt: `${COURSES[course].artName} 그림` });
+
+const credit = (course) => el('p', { class: 'credit' }, '사진 ',
+  el('a', { href: `https://commons.wikimedia.org/wiki/File:${COURSES[course].file}`, target: '_blank', rel: 'noopener' }, 'Diego Delso'), ', ',
+  el('a', { href: 'https://creativecommons.org/licenses/by-sa/3.0/', target: '_blank', rel: 'noopener' }, 'CC BY-SA 3.0'), ', 정사각형으로 자름');
 
 function chooser() {
   const pick = (gender) => { state.gender = gender; save(); show(); };
@@ -340,7 +350,7 @@ function puzzle() {
   };
   const back = el('header', { class: 'bar' }, el('a', { href: '#' }, '← 홈으로'));
   if (solved(mine.board)) {
-    return [back, title('완성!'), doneArt(id), cat('giggle.webp', course.done)];
+    return [back, title('완성!'), doneArt(id), cat('giggle.webp', course.done), credit(id)];
   }
   const board = el('div', { class: 'board' }, mine.board.map((piece, slot) => el('button', {
     type: 'button', 'data-key': `slot-${slot}`,
@@ -361,6 +371,7 @@ function puzzle() {
       'aria-pressed': String(p === picked), 'aria-label': `${name(p)} 조각`,
       onclick: () => { picked = picked === p ? null : p; redraw(`tray-${p}`); },
     }, pieceSvg(id, p, 'tray')))),
+    credit(id),
   ];
 }
 
