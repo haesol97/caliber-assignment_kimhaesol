@@ -1,9 +1,9 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const { LESSONS, TALK_READ } = require('./lessons.js');
-const SCRIPT = require('./script.js');
-const { learner, toneOf, normalize, buildQuiz, keysFor } = require('./quiz.js');
-const { PIECE, edges, place, solved } = require('./puzzle.js');
+const { LESSONS, TALK_READ } = require('./public/lessons.js');
+const SCRIPT = require('./public/script.js');
+const { learner, toneOf, normalize, buildQuiz, keysFor } = require('./public/quiz.js');
+const { PIECE, edges, place, solved } = require('./public/puzzle.js');
 
 const ALL = [...SCRIPT, ...LESSONS];
 

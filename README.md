@@ -4,10 +4,20 @@
 태국어가 어려운 사람이, 한국어 설명으로 태국 글자와 생활 태국어를 배웁니다. 남성/여성 말투를 고를 수 있고, 세션 끝의 10문제를 풀면 퍼즐 조각 하나를 받습니다.
 
 ## 실행
+Node 24 이상.
 ```
-python -m http.server 8765
+node serve.js
 ```
-http://localhost:8765 를 엽니다. 빌드 과정과 의존성은 없습니다.
+http://localhost:8765 를 엽니다. 빌드 과정과 의존성은 없습니다. 로컬 계정은 `data/local.db`에 저장됩니다.
+
+## 배포 (Cloudflare Workers + D1)
+아직 배포하지 않았습니다.
+```
+npx wrangler d1 create watmaew-thai
+npx wrangler d1 execute watmaew-thai --remote --file=schema.sql
+npx wrangler deploy
+```
+첫 명령이 알려 주는 `database_id`를 `wrangler.toml`에 적은 뒤 나머지를 실행합니다.
 
 ## 테스트
 ```
@@ -21,5 +31,5 @@ node --test
 
 ## 사진 출처
 퍼즐 그림은 Wikimedia Commons의 Supanut Arunoprayote 사진을 정사각형으로 잘라 크기를 줄인 것입니다. 원본 라이선스는 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)입니다.
-- `img/arun.jpg`: [Phra Prang Wat Arun during day](https://commons.wikimedia.org/wiki/File:Phra_Prang_Wat_Arun_during_day.jpg)
-- `img/palace.jpg`: [The Three Chedis, Wat Phra Kaew](https://commons.wikimedia.org/wiki/File:The_Three_Chedis,_Wat_Phra_Kaew.jpg)
+- `public/img/arun.jpg`: [Phra Prang Wat Arun during day](https://commons.wikimedia.org/wiki/File:Phra_Prang_Wat_Arun_during_day.jpg)
+- `public/img/palace.jpg`: [The Three Chedis, Wat Phra Kaew](https://commons.wikimedia.org/wiki/File:The_Three_Chedis,_Wat_Phra_Kaew.jpg)

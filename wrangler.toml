@@ -1,0 +1,12 @@
+name = "watmaew-thai"
+main = "worker.mjs"
+compatibility_date = "2026-10-01"
+
+[assets]
+directory = "./public/"
+binding = "ASSETS"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "watmaew-thai"
+database_id = "배포할 때 wrangler d1 create 가 알려 주는 값"

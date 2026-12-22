@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS users (
+  name TEXT PRIMARY KEY,
+  salt TEXT NOT NULL,
+  hash TEXT NOT NULL,
+  fails INTEGER NOT NULL DEFAULT 0,
+  locked_until INTEGER NOT NULL DEFAULT 0,
+  state TEXT
+);
+CREATE TABLE IF NOT EXISTS sessions (
+  token TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  expires INTEGER NOT NULL
+);

@@ -12,18 +12,91 @@ const COURSES = {
   },
 };
 
-const emptyCourse = () => ({ done: [], board: Array(9).fill(null), at: {} });
+// 진도는 먼저 이 기기에 두고, 로그인했으면 계정에도 저장한다
+const ACCOUNT = 'watmaew-account';
+const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
+function write(key, value) {
+  try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 사생활 보호 모드: 이번 방문 동안만 유지 */ }
+}
 function load() {
-  const fresh = { gender: null, course: 'basic', toneSeen: false, basic: emptyCourse(), talk: emptyCourse() };
-  try {
-    const saved = JSON.parse(localStorage.getItem(KEY));
-    const ok = (c) => c && Array.isArray(c.done) && Array.isArray(c.board) && c.board.length === 9 && c.at;
-    return saved && ok(saved.basic) && ok(saved.talk) && COURSES[saved.course] ? { ...fresh, ...saved } : fresh;
-  } catch { return fresh; }
+  const saved = read(KEY);
+  const whole = saved && { ...emptyState(), ...saved };
+  return isState(whole) ? whole : emptyState();
 }
 let state = load();
+// name: 이 기기 진도의 주인. dirty: 계정에 아직 못 올린 변경이 있음
+let account = read(ACCOUNT) || { name: null, loggedIn: false, dirty: false };
+let syncText = '';
+let changes = 0;
+
+function setSync(text) {
+  syncText = text;
+  document.querySelectorAll('.sync').forEach((node) => { node.textContent = text; });
+}
+async function api(method, path, body) {
+  try {
+    const res = await fetch(path, { method, headers: body && { 'content-type': 'application/json' }, body: body && JSON.stringify(body), signal: AbortSignal.timeout(8000) });
+    return { status: res.status, data: await res.json() };
+  } catch { return { status: 0, data: null }; }
+}
+function expired() {
+  account.loggedIn = false;
+  write(ACCOUNT, account);
+  setSync('로그인이 풀렸어요');
+}
+async function send() {
+  if (!account.loggedIn || !account.dirty) return true;
+  const version = changes;
+  setSync('저장 중…');
+  const { status } = await api('PUT', '/api/progress', { name: account.name, state });
+  if (status === 200) {
+    if (version === changes) account.dirty = false;
+    write(ACCOUNT, account);
+    setSync('저장됨');
+    return true;
+  }
+  if (status === 401) expired();
+  else setSync('서버에 연결되면 저장할게요');
+  return false;
+}
+let sending = Promise.resolve(true); // 저장 요청은 한 번에 하나씩
+const push = () => (sending = sending.then(send));
 function save() {
-  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* 사생활 보호 모드: 이번 방문 동안만 유지 */ }
+  write(KEY, state);
+  if (!account.loggedIn) return;
+  account.dirty = true;
+  changes += 1;
+  write(ACCOUNT, account);
+  push();
+}
+// 첫 화면 전에 계정의 진도를 가져온다. 늦으면 이 기기 것으로 시작
+async function pull() {
+  if (!account.loggedIn) return;
+  const reply = await Promise.race([api('GET', '/api/progress'), new Promise((done) => setTimeout(done, 2500))]);
+  if (reply?.status === 401 || (reply?.status === 200 && reply.data.name !== account.name)) return expired();
+  if (reply?.status !== 200) return setSync('서버에 연결되면 저장할게요');
+  const remote = reply.data.state;
+  if (isState(remote)) state = account.dirty ? mergeState(state, remote) : { ...remote, course: state.course };
+  write(KEY, state);
+  setSync('저장됨');
+  push();
+}
+function signedIn({ name, state: remote }) {
+  // 다른 사람이 쓰던 기기라면 그 사람 진도는 섞지 않는다
+  const local = account.name && account.name !== name ? emptyState() : state;
+  state = isState(remote) ? mergeState(local, remote) : local;
+  account = { name, loggedIn: true, dirty: false };
+  save();
+}
+async function logout() {
+  if (!(await push()) && account.dirty && !confirm('계정에 저장 못 한 진도가 있어요. 로그아웃하면 이 기기에서 지워져요. 그래도 할까요?')) return;
+  await api('POST', '/api/logout', {});
+  state = emptyState();
+  account = { name: null, loggedIn: false, dirty: false };
+  write(KEY, state);
+  write(ACCOUNT, account);
+  setSync('');
+  show();
 }
 
 // 태국어 읽어주기. ponytail: 기기 음성에 의존. 품질이 문제면 녹음 파일로 교체.
@@ -118,6 +191,39 @@ const credit = (course) => el('p', { class: 'credit' }, '사진 ',
   el('a', { href: `https://commons.wikimedia.org/wiki/File:${COURSES[course].file}`, target: '_blank', rel: 'noopener' }, 'Supanut Arunoprayote'), ', ',
   el('a', { href: 'https://creativecommons.org/licenses/by/4.0/', target: '_blank', rel: 'noopener' }, 'CC BY 4.0'), ', 정사각형으로 자름');
 
+let joining = false; // 로그인 화면이 '계정 만들기' 상태인지
+function loginView() {
+  const label = joining ? '계정 만들기' : '로그인';
+  const name = el('input', { name: 'username', autocomplete: 'username', autocapitalize: 'none', required: true, minlength: 2, maxlength: 20 });
+  const password = el('input', { name: 'password', type: 'password', autocomplete: joining ? 'new-password' : 'current-password', required: true, minlength: 8, maxlength: 64 });
+  const error = el('p', { class: 'error', role: 'alert' });
+  const submit = el('button', { type: 'submit', class: 'primary' }, label);
+  const onsubmit = async (e) => {
+    e.preventDefault();
+    error.textContent = '';
+    submit.disabled = true;
+    const { status, data } = await api('POST', joining ? '/api/signup' : '/api/login', { name: name.value, password: password.value });
+    submit.disabled = false;
+    if (status !== 200) {
+      error.textContent = data?.error || '서버에 연결하지 못했어요. 잠시 뒤에 다시 해 주세요.';
+      return;
+    }
+    signedIn(data);
+    location.hash = '';
+  };
+  return [
+    el('header', { class: 'bar' }, el('a', { href: '#' }, '← 돌아가기')),
+    title(label),
+    cat('watmaew-waiting.png', joining ? '별명으로 만들어요. 실명은 쓰지 마세요.' : '어서 와요. 모은 조각을 가져올게요.'),
+    el('form', { class: 'login', onsubmit },
+      el('label', {}, '아이디', name),
+      el('label', {}, '비밀번호', password),
+      el('small', {}, joining ? '아이디는 2~20자, 비밀번호는 8자 이상. 비밀번호를 잊으면 찾을 수 없어요.' : '이 기기에서 모은 조각은 계정에 합쳐져요.'),
+      error, submit),
+    button(joining ? '계정이 있어요. 로그인' : '처음이에요. 계정 만들기', () => { joining = !joining; show(); }, 'link'),
+  ];
+}
+
 function chooser() {
   const pick = (gender) => { state.gender = gender; save(); show(); };
   return [
@@ -127,6 +233,7 @@ function chooser() {
       button([el('b', {}, '남성 말투'), el('span', { lang: 'th' }, 'ครับ 크랍')], () => pick('m'), 'option'),
       button([el('b', {}, '여성 말투'), el('span', { lang: 'th' }, 'ค่ะ / คะ 카')], () => pick('f'), 'option')),
     el('p', { class: 'muted' }, '홈에서 언제든 바꿀 수 있어요.'),
+    el('a', { class: 'link', href: '#login' }, '계정이 있어요. 로그인'),
   ];
 }
 
@@ -149,6 +256,9 @@ function home() {
     el('div', { class: 'tabs', role: 'group', 'aria-label': '코스' }, Object.entries(COURSES).map(([key, c]) =>
       el('button', { type: 'button', 'aria-pressed': String(key === id), onclick: () => { state.course = key; save(); render(); } }, c.name))),
     hero,
+    el('p', { class: 'account' }, account.loggedIn
+      ? [el('b', {}, account.name), el('span', { class: 'sync', role: 'status' }, syncText), button('로그아웃', logout, 'link')]
+      : [el('a', { class: 'link', href: '#login' }, account.name ? '다시 로그인해서 진도 저장' : '로그인해서 진도 저장')]),
     button(`말투: ${state.gender === 'f' ? '여성 (ค่ะ)' : '남성 (ครับ)'} · 바꾸기`, () => { state.gender = state.gender === 'f' ? 'm' : 'f'; save(); render(); }, 'link'),
     cat('watmaew-greeting.png', win ? '퍼즐을 다 맞췄어요!' : count === 0 ? '싸왓디! 한 조각씩 모아 봐요.' : '이어서 한 조각 더 모아 볼까요?'),
     el('h2', {}, id === 'basic' ? '순서대로 배우기' : '지금 필요한 상황'),
@@ -378,7 +488,8 @@ function puzzle() {
 function render() {
   const m = location.hash.match(/^#(basic|talk)-([0-8])$/);
   if (m) state.course = m[1];
-  const view = !state.gender ? chooser() : m ? session(m[1], Number(m[2])) : location.hash === '#puzzle' ? puzzle() : home();
+  if (location.hash === '#login' && account.loggedIn) history.replaceState(null, '', '#');
+  const view = location.hash === '#login' ? loginView() : !state.gender ? chooser() : m ? session(m[1], Number(m[2])) : location.hash === '#puzzle' ? puzzle() : home();
   app.replaceChildren(...view.filter(Boolean));
 }
 const show = () => { render(); scrollTo(0, 0); app.querySelector('h1')?.focus({ preventScroll: true }); };
@@ -392,4 +503,5 @@ addEventListener('hashchange', () => {
 });
 synth?.addEventListener?.('voiceschanged', () => { if (thaiVoice()) document.querySelectorAll('.voice-hint').forEach((h) => h.remove()); });
 synth?.getVoices(); // 목록을 미리 불러온다
-render();
+addEventListener('online', push);
+pull().finally(render);
