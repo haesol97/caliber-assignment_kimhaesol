@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert');
-const LESSONS = require('./lessons.js');
+const { LESSONS, TALK_READ } = require('./lessons.js');
 const { PIECE, edges, place, solved } = require('./puzzle.js');
 
 test('세션 9개, 발음 음절 수와 성조 수가 일치', () => {
@@ -11,7 +11,9 @@ test('세션 9개, 발음 음절 수와 성조 수가 일치', () => {
       assert.match(tones, /^[평낮내높올]+$/, th);
     }
     assert.strictEqual(new Set(lesson.phrases.map((p) => p[3])).size, lesson.phrases.length);
-    for (const [, , answer, cue] of lesson.talk) {
+    assert.ok(lesson.note, lesson.title);
+    for (const [th, , answer, cue] of lesson.talk) {
+      assert.ok(TALK_READ[th], `발음 없음: ${th}`);
       if (lesson.amounts) assert.ok(lesson.amounts.includes(answer), answer);
       else assert.ok(lesson.phrases[answer] && cue, lesson.title);
     }
