@@ -11,7 +11,10 @@ test('세션 9개, 발음 음절 수와 성조 수가 일치', () => {
       assert.match(tones, /^[평낮내높올]+$/, th);
     }
     assert.strictEqual(new Set(lesson.phrases.map((p) => p[3])).size, lesson.phrases.length);
-    for (const [, , answer] of lesson.talk) assert.ok(lesson.phrases[answer], lesson.title);
+    for (const [, , answer, cue] of lesson.talk) {
+      if (lesson.amounts) assert.ok(lesson.amounts.includes(answer), answer);
+      else assert.ok(lesson.phrases[answer] && cue, lesson.title);
+    }
   }
 });
 

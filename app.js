@@ -48,7 +48,7 @@ function sound(th) {
   return el('div', { class: 'sound' },
     button('듣기', () => speak(th), 'ghost'),
     button('천천히', () => speak(th, 0.5), 'ghost'),
-    !thaiVoice() && el('small', {}, '소리가 안 나면 기기 설정에서 태국어 음성을 추가하세요.'));
+    !thaiVoice() && el('small', { class: 'voice-hint' }, '소리가 안 나면 기기 설정에서 태국어 음성을 추가하세요.'));
 }
 
 // 발음과 성조: 음절마다 아래에 성조 이름을 붙인다
@@ -82,11 +82,9 @@ function pieceSvg(id, where) {
     svg('path', { d: piecePath(id), class: 'edge' }));
 }
 
-const nextSession = () => LESSONS.findIndex((_, i) => !state.done.includes(i));
-
 function home() {
   const count = state.done.length;
-  const next = nextSession();
+  const next = LESSONS.findIndex((_, i) => !state.done.includes(i));
   return [
     el('h1', {}, '왓메우 태국어'),
     cat('watmaew-greeting.png', count === 0 ? '싸왓디! 퇴근하고 한 세션씩, 나랑 같이 해요.'
@@ -96,9 +94,8 @@ function home() {
     el('h2', {}, '생기초 코스'),
     el('ol', { class: 'lessons' }, LESSONS.map((lesson, i) => {
       const done = state.done.includes(i);
-      const open = done || i === next;
-      const inside = [el('strong', {}, `${i + 1}. ${lesson.title}`), el('span', {}, lesson.scene), el('em', {}, done ? '완료' : open ? '' : '잠김')];
-      return el('li', {}, open ? el('a', { href: `#s${i}` }, inside) : el('div', { class: 'locked' }, inside));
+      const inside = [el('strong', {}, `${i + 1}. ${lesson.title}`), el('span', {}, lesson.scene), el('em', {}, done ? '완료' : '')];
+      return el('li', {}, el('a', { href: `#s${i}` }, inside));
     })),
     el('h2', {}, '준비 중인 코스'),
     el('p', { class: 'muted' }, '여행 회화 2개월 (60조각), 여행 회화 3개월 (90조각). 코스마다 다른 그림이 열려요.'),
@@ -114,10 +111,11 @@ function session(i) {
   const forward = () => {
     if (at.n + 1 < total[at.step]) return go(at.step, at.n + 1);
     if (at.step < 2) return go(at.step + 1, 0);
-    if (!state.done.includes(i)) state.done.push(i);
+    const first = !state.done.includes(i);
+    if (first) state.done.push(i);
     delete state.at[i];
     save();
-    showReward(i);
+    showReward(i, first);
   };
   const head = el('header', {},
     el('a', { href: '#' }, '나가기'),
@@ -134,34 +132,36 @@ function session(i) {
 
   // 골라보기와 상황 연습은 같은 모양: 문제를 보여주고 보기 중 하나를 고른다
   const talk = at.step === 2 ? lesson.talk[at.n] : null;
+  const amount = Boolean(talk && lesson.amounts); // 금액 알아듣기: 보기가 금액
   const answer = talk ? talk[2] : at.n;
-  const amount = Boolean(talk && lesson.ask); // 금액 알아듣기: 보기를 뜻(숫자)으로
   const toThai = !amount && (Boolean(talk) || at.n % 2 === 1);
-  const others = shuffle(lesson.phrases.map((_, k) => k).filter((k) => k !== answer)).slice(0, 2);
-  const [th, ko, tones, mean] = lesson.phrases[answer];
+  const pool = amount ? lesson.amounts : lesson.phrases.map((_, k) => k);
+  const others = shuffle(pool.filter((k) => k !== answer)).slice(0, 2);
+  const [th, ko, tones, mean] = amount ? [] : lesson.phrases[answer];
   const feedback = el('div', { class: 'feedback' });
   const options = el('div', { class: 'options' }, shuffle([answer, ...others]).map((k) => {
-    const phrase = lesson.phrases[k];
-    const label = toThai ? el('span', { lang: 'th' }, phrase[0], el('small', {}, phrase[1].replaceAll('-', ''))) : phrase[3];
+    const phrase = amount ? null : lesson.phrases[k];
+    const label = amount ? k : toThai ? el('span', { lang: 'th' }, phrase[0], el('small', {}, phrase[1].replaceAll('-', ''))) : phrase[3];
     const b = button(label, () => {
       if (k !== answer) {
         b.disabled = true;
         b.classList.add('wrong');
         feedback.replaceChildren(cat('crying.webp', '아쉬워요. 다시 골라봐요.'));
-        return;
+      } else {
+        b.classList.add('right');
+        for (const other of options.children) other.disabled = true;
+        speak(amount ? talk[0] : th);
+        feedback.replaceChildren(...[
+          cat('giggle.webp', '맞았어요!'), !amount && reading(ko, tones), !amount && el('p', { class: 'mean' }, mean),
+          button('다음', forward, 'primary')].filter(Boolean));
       }
-      b.classList.add('right');
-      for (const other of options.children) other.disabled = true;
-      speak(th);
-      feedback.replaceChildren(
-        cat('giggle.webp', '맞았어요!'), reading(ko, tones), el('p', { class: 'mean' }, mean),
-        button('다음', forward, 'primary'));
+      feedback.scrollIntoView({ block: 'nearest' });
     }, 'option');
     return b;
   }));
 
   const question = talk ? [
-    cat('watmaew-waiting.png', amount ? lesson.ask : '이 말을 들었어요. 뭐라고 답할까요?'),
+    cat('watmaew-waiting.png', amount ? lesson.ask : `${talk[3]}.`),
     el('p', { class: 'thai', lang: 'th' }, talk[0]), sound(talk[0]),
     el('details', {}, el('summary', {}, '뜻 보기'), talk[1]),
   ] : toThai ? [el('p', { class: 'mean big' }, `"${mean}" 태국어로?`)]
@@ -170,11 +170,11 @@ function session(i) {
   return [head, ...question, options, feedback];
 }
 
-function showReward(i) {
+function showReward(i, first) {
   app.replaceChildren(
-    el('h1', {}, '퍼즐 조각을 받았어요'),
+    el('h1', {}, first ? '퍼즐 조각을 받았어요' : '복습을 마쳤어요'),
     el('div', { class: 'reward' }, pieceSvg(PIECE[i], 'reward')),
-    cat('giggle.webp', `"${LESSONS[i].title}" 끝! 이 조각은 어디에 들어갈까요?`),
+    cat('giggle.webp', first ? `"${LESSONS[i].title}" 끝! 이 조각은 어디에 들어갈까요?` : '이 세션의 조각은 이미 가지고 있어요.'),
     el('a', { class: 'primary', href: '#puzzle' }, '퍼즐판에 꽂으러 가기'),
     el('a', { class: 'board-link', href: '#' }, '홈으로'));
   scrollTo(0, 0);
@@ -217,11 +217,11 @@ function puzzle() {
 function render() {
   const hash = location.hash.slice(1);
   const n = /^s\d$/.test(hash) ? Number(hash[1]) : -1;
-  // 잠긴 세션 주소로 바로 들어오면 홈으로
-  const open = n >= 0 && n < LESSONS.length && (state.done.includes(n) || n === nextSession());
+  const open = n >= 0 && n < LESSONS.length;
   app.replaceChildren(...(open ? session(n) : hash === 'puzzle' ? puzzle() : home()).filter(Boolean));
 }
 
 addEventListener('hashchange', () => { picked = null; synth?.cancel(); render(); scrollTo(0, 0); });
-synth?.addEventListener?.('voiceschanged', () => { if (!location.hash) render(); });
+synth?.addEventListener?.('voiceschanged', () => { if (thaiVoice()) document.querySelectorAll('.voice-hint').forEach((h) => h.remove()); });
+synth?.getVoices(); // 목록을 미리 불러온다
 render();
