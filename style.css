@@ -77,7 +77,7 @@ summary { min-height: 2.75rem; padding-top: .6rem; cursor: pointer; }
 .sheet p { margin: 0 0 .5rem; }
 .sheet .primary { width: 100%; }
 .sheet.yes { background: #d5eee3; }
-.sheet.no { background: #fbe3e8; }
+.sheet.no { position: static; margin: 0; border-radius: .9rem; background: #fbe3e8; }
 .sheet.no p { margin: 0; }
 .feedback { min-height: 1px; }
 .feedback:has(.yes) { height: 13rem; }
@@ -100,4 +100,12 @@ summary { min-height: 2.75rem; padding-top: .6rem; cursor: pointer; }
 @media (prefers-reduced-motion: no-preference) {
   main > .done-art { animation: reveal 1.2s ease-out; }
   @keyframes reveal { from { clip-path: circle(0 at 50% 50%); } to { clip-path: circle(75% at 50% 50%); } }
+}
+
+/* 낮은 화면: 문장과 버튼이 한 화면에 들어오게 */
+@media (max-height: 700px) {
+  .thai { font-size: 1.6rem; }
+  .cat img { width: 3.25rem; height: 4rem; }
+  .syl { min-width: 2.25rem; padding-inline: .25rem; }
+  .hero .board { margin-top: .75rem; }
 }

@@ -110,7 +110,9 @@ const doneArt = () => el('img', { class: 'done-art', src: 'art.svg', alt: '왓�
 
 function home() {
   const count = state.done.length;
-  const next = LESSONS.findIndex((_, i) => !state.done.includes(i));
+  // 하던 세션이 있으면 그것부터
+  const resume = LESSONS.findIndex((_, i) => state.at[i]);
+  const next = resume >= 0 ? resume : LESSONS.findIndex((_, i) => !state.done.includes(i));
   const win = solved(state.board);
   const hero = el('a', { class: 'hero', href: '#puzzle', 'aria-label': `내 퍼즐, 조각 ${count}개 모음. 퍼즐판 열기` },
     win ? doneArt() : el('div', { class: 'board mini' }, state.board.map((piece, slot) =>
@@ -134,6 +136,7 @@ function home() {
     el('p', { class: 'muted' }, '여행 회화 2개월(60조각), 3개월(90조각) 코스는 준비 중이에요.'),
     next >= 0 && dock(el('a', { class: 'primary', href: `#s${next}` },
       `${LESSONS[next].title} ${state.at[next] ? '이어서 하기' : '시작하기'}`)),
+    next < 0 && !win && dock(el('a', { class: 'primary', href: '#puzzle' }, '퍼즐 맞추기')),
   ];
 }
 
@@ -151,6 +154,7 @@ function session(i) {
     app.querySelector('[data-say]')?.click(); // 버튼을 누른 흐름 안이라 자동 재생이 된다
   };
   const forward = () => {
+    state.toneSeen = true; // 첫 카드에서만 펼쳐 둔다
     if (at.n + 1 < total[at.step]) return go(at.step, at.n + 1);
     if (at.step < 2) return go(at.step + 1, 0);
     const first = !state.done.includes(i);
@@ -199,6 +203,7 @@ function session(i) {
         b.disabled = true;
         b.classList.add('wrong');
         feedback.replaceChildren(el('div', { class: 'sheet no' }, el('p', {}, '아쉬워요. 다시 골라 봐요.')));
+        feedback.scrollIntoView({ block: 'nearest' });
         return;
       }
       b.classList.add('right');
@@ -293,7 +298,13 @@ function render() {
 }
 const show = () => { render(); scrollTo(0, 0); app.querySelector('h1')?.focus({ preventScroll: true }); };
 
-addEventListener('hashchange', () => { picked = null; showSound = false; synth?.cancel(); show(); });
+addEventListener('hashchange', () => {
+  picked = null;
+  showSound = false;
+  synth?.cancel();
+  show();
+  app.querySelector('[data-say]')?.click();
+});
 synth?.addEventListener?.('voiceschanged', () => { if (thaiVoice()) document.querySelectorAll('.voice-hint').forEach((h) => h.remove()); });
 synth?.getVoices(); // 목록을 미리 불러온다
 render();
