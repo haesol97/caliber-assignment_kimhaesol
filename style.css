@@ -102,6 +102,7 @@ summary { min-height: 2.75rem; padding-top: .6rem; cursor: pointer; }
 .tabs button[aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--white); }
 .option .contour { vertical-align: middle; }
 .sheet.told { background: #fdf3df; }
+.option .solo { font-size: 2rem; color: var(--ink); }
 .answer { font: 700 1.4rem var(--thai); }
 .feedback:has(.told) { height: 14rem; }
 .feedback:has(.yes) { height: 14rem; }

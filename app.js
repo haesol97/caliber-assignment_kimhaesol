@@ -140,6 +140,7 @@ function home() {
       el('button', { type: 'button', 'aria-pressed': String(key === id), onclick: () => { state.course = key; save(); render(); } }, c.name))),
     hero,
     button(`말투: ${state.gender === 'f' ? '여성 (ค่ะ)' : '남성 (ครับ)'} · 바꾸기`, () => { state.gender = state.gender === 'f' ? 'm' : 'f'; save(); render(); }, 'link'),
+    cat('watmaew-greeting.png', win ? '퍼즐을 다 맞췄어요!' : count === 0 ? '싸왓디! 한 조각씩 모아 봐요.' : '이어서 한 조각 더 모아 볼까요?'),
     el('h2', {}, id === 'basic' ? '순서대로 배우기' : '지금 필요한 상황'),
     el('ul', { class: 'situations' }, course.lessons.map((lesson, i) => {
       const done = mine.done.includes(i);
@@ -147,6 +148,7 @@ function home() {
       return el('li', {}, el('a', { href: `#${id}-${i}`, class: done ? 'done' : '' },
         el('strong', {}, `${id === 'basic' ? `${i + 1}. ` : ''}${lesson.title}`), el('span', {}, lesson.scene), status && el('em', {}, status)));
     })),
+    el('p', { class: 'muted' }, '여행 회화 2개월(60조각), 3개월(90조각) 코스는 준비 중이에요.'),
     next >= 0 && dock(el('a', { class: 'primary', href: `#${id}-${next}` },
       `${course.lessons[next].title} ${mine.at[next] ? '이어서 하기' : '시작하기'}`)),
     next < 0 && !win && dock(el('a', { class: 'primary', href: '#puzzle' }, '퍼즐 맞추기')),
@@ -205,9 +207,9 @@ function session(id, i) {
   const head = [closeBar(lesson.phrases.length + at.n, lesson.phrases.length + 10), title(`퀴즈 ${at.n + 1} / 10`)];
   const feedback = el('div', { class: 'feedback', 'aria-live': 'polite' });
 
-  const finish = (right, label, detail) => {
-    const score = at.score + (right ? 1 : 0);
-    const missed = right ? at.missed : [...at.missed, label];
+  const finish = (right, label, detail, scored = right) => {
+    const score = at.score + (scored ? 1 : 0);
+    const missed = scored ? at.missed : [...at.missed, label];
     const forward = () => {
       if (at.n + 1 < quiz.length) return go({ step: 1, n: at.n + 1, score, missed });
       const first = !mine.done.includes(i);
@@ -225,9 +227,10 @@ function session(id, i) {
   const answerView = (th, ko, tones, mean) => [el('p', {}, el('span', { lang: 'th', class: 'answer' }, th), ` ${mean}`), reading(ko, tones)];
 
   // 글자를 못 읽어도 되게: 발음 보기. 음성이 없으면 처음부터 보여 준다
-  const peek = (text) => (showSound || !thaiVoice()
-    ? el('p', { class: 'heard' }, text)
-    : button('발음 보기', (e) => { showSound = true; e.target.replaceWith(el('p', { class: 'heard' }, text)); }, 'link'));
+  const peek = (text) => {
+    const shown = () => (typeof text === 'string' ? el('p', { class: 'heard' }, text) : text);
+    return showSound || !thaiVoice() ? shown() : button('발음 보기', (e) => { showSound = true; e.target.replaceWith(shown()); }, 'link');
+  };
   const thaiBig = (th) => el('p', { class: 'thai', lang: 'th' }, th);
 
   if (q.type === 'write') {
@@ -251,10 +254,12 @@ function session(id, i) {
       input.readOnly = true;
       speak(answer);
       // 한 번에 맞혀야 점수
-      finish(right && tries === 0, `${answer} ${q.prompt}`, el('p', {}, el('span', { lang: 'th', class: 'answer' }, answer), ` ${q.prompt}`));
+      finish(right, `${answer} ${q.prompt}`, el('p', {}, el('span', { lang: 'th', class: 'answer' }, answer), ` ${q.prompt}`), right && tries === 0);
     }, 'primary check');
     return [...head,
       el('p', { class: 'mean big' }, q.prompt),
+      q.ko && el('p', { class: 'heard' }, answer === 'ค่ะ' ? '카' : q.ko),
+      listen(lesson.phrases.find((p) => p[0] === answer)?.[4] || answer),
       el('p', { class: 'muted' }, '아래 글자를 눌러 태국어로 쓰세요. 보이는 대로 왼쪽부터, 위아래 글자는 자음 다음에.'),
       input, keys, check, feedback];
   }
@@ -280,9 +285,10 @@ function session(id, i) {
     missed = `${th} ${mean}`;
     if (q.type === 'tone') question = [el('p', { class: 'muted' }, PROMPT.tone), thaiBig(th), el('p', { class: 'heard' }, `${ko} (${mean})`), listen(say)];
     if (q.type === 'say') question = [el('p', { class: 'muted' }, PROMPT.say), el('p', { class: 'mean big' }, `"${mean}"`)];
-    if (q.type === 'hear') question = [el('p', { class: 'muted' }, PROMPT.hear), listen(say), peek(ko.replaceAll('-', ' '))];
+    if (q.type === 'hear') question = [el('p', { class: 'muted' }, PROMPT.hear), listen(say), peek(lesson.tone ? reading(ko, tones) : ko.replaceAll('-', ' '))];
     if (q.type === 'read') question = [el('p', { class: 'muted' }, PROMPT.read), thaiBig(th)];
     label = q.type === 'tone' ? (o) => [contour(o), ` ${o}`]
+      : q.type === 'say' && id === 'basic' ? (o) => el('span', { lang: 'th', class: 'solo' }, mineOf(o)[0])
       : q.type === 'say' ? (o) => [el('b', {}, mineOf(o)[1].replaceAll('-', '')), el('span', { lang: 'th' }, mineOf(o)[0])]
         : (o) => mineOf(o)[3];
   }

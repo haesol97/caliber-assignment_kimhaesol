@@ -36,7 +36,7 @@ function toneOf(word) {
 
 // 손으로 친 답 비교: 공백, เ 두 번, 성조 부호를 모음보다 먼저 친 경우를 맞춘다
 const normalize = (text) => text.replace(/\s/g, '').replace(/เเ/g, 'แ').replace(/ํา/g, 'ำ')
-  .replace(/([่-๋])([ัิ-ู็])/g, '$2$1');
+  .replace(/([่-๋])([ัิ-ู็])/g, '$2$1').replace(/ำ([่-๋])/g, '$1ำ');
 
 // 헷갈리는 보기부터: 글자가 많이 겹치는 순
 const likeness = (a, b) => [...new Set(a)].filter((ch) => b.includes(ch)).length;
@@ -54,7 +54,10 @@ function choices(phrases, k, count = 4) {
 // 세션이 끝나면 10문제. 앞 7개는 고르기, 뒤 3개는 직접 쓰기. 문제 순서는 항상 같다
 function buildQuiz(lesson) {
   const len = lesson.phrases.length;
-  const pick = [0, 2, 4, 6, 1, 3, 5].map((i) => i % len);
+  // 상황 문제의 정답으로 나올 문장은 뒤로 미뤄 같은 문장이 두 번 나오지 않게 한다
+  const spread = [0, 2, 4, 6, 1, 3, 5, 7, 8, 9].filter((i) => i < len);
+  const asked = (lesson.talk || []).map((t) => t[2]);
+  const pick = [...spread.filter((i) => !asked.includes(i)), ...spread.filter((i) => asked.includes(i))];
   const types = lesson.talk ? ['say', 'hear', 'talk', 'say', 'talk', 'hear', 'talk']
     : lesson.tone ? ['tone', 'hear', 'read', 'tone', 'hear', 'read', 'tone']
       : ['read', 'hear', 'say', 'read', 'hear', 'say', 'read'];
@@ -75,7 +78,7 @@ function buildQuiz(lesson) {
     }
     return { type, k, answer: k, options: choices(lesson.phrases, k) };
   });
-  return [...choose, ...lesson.write.map(([text, prompt]) => ({ type: 'write', answer: text, prompt }))];
+  return [...choose, ...lesson.write.map(([text, prompt, ko]) => ({ type: 'write', answer: text, prompt, ko }))];
 }
 
 // 쓰기 자판: 답에 든 글자와 헷갈릴 글자 5개

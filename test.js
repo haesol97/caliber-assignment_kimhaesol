@@ -70,9 +70,17 @@ test('퀴즈 10문제, 뒤 3개는 쓰기, 정답은 보기 중 하나뿐', () =
   }
 });
 
+test('퀴즈의 고르기 문제는 같은 문장을 두 번 묻지 않는다', () => {
+  for (const lesson of ALL) {
+    const asked = buildQuiz(lesson).slice(0, 7).filter((q) => q.k !== undefined).map((q) => q.k);
+    assert.strictEqual(new Set(asked).size, asked.length, lesson.title);
+  }
+});
+
 test('답 비교는 입력 순서 차이를 봐준다', () => {
   assert.strictEqual(normalize('เเพง'), 'แพง');
   assert.strictEqual(normalize(' หน่ึง '), 'หนึ่ง');
+  assert.strictEqual(normalize('นำ้'), 'น้ำ');
 });
 
 test('여성 말투: 질문은 คะ, 평서문은 ค่ะ', () => {
