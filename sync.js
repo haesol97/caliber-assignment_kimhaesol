@@ -4,8 +4,10 @@ const emptyState = () => ({ gender: null, course: 'basic', toneSeen: false, basi
 
 const isIndex = (n) => Number.isInteger(n) && n >= 0 && n < 9;
 const unique = (list) => new Set(list).size === list.length;
+// 퀴즈에서 틀린 문제(again)와 다시 풀어 맞힌 문제(fixed)의 번호. 예전 저장에는 없다
+const isAsked = (list) => list === undefined || (Array.isArray(list) && list.length <= 10 && unique(list) && list.every((n) => Number.isInteger(n) && n >= 0 && n < 10));
 const isAt = (a) => a && (a.step === 0 || a.step === 1) && Number.isInteger(a.n) && a.n >= 0 && a.n < 100
-  && (a.step === 0 || (Number.isInteger(a.score) && Array.isArray(a.missed) && a.missed.every((m) => typeof m === 'string')));
+  && (a.step === 0 || (Number.isInteger(a.score) && isAsked(a.again) && isAsked(a.fixed)));
 const isCourse = (c) => c && Array.isArray(c.done) && c.done.every(isIndex) && unique(c.done)
   && Array.isArray(c.board) && c.board.length === 9 && c.board.every((p) => p === null || isIndex(p))
   && unique(c.board.filter((p) => p !== null))

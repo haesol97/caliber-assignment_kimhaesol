@@ -38,15 +38,18 @@ function toneOf(word) {
 const normalize = (text) => text.replace(/\s/g, '').replace(/เเ/g, 'แ').replace(/ํา/g, 'ำ')
   .replace(/([่-๋])([ัิ-ู็])/g, '$2$1').replace(/ำ([่-๋])/g, '$1ำ');
 
-// 헷갈리는 보기부터: 글자가 많이 겹치는 순
-const likeness = (a, b) => [...new Set(a)].filter((ch) => b.includes(ch)).length;
+// 헷갈리는 보기부터: 낱글자는 낱글자끼리, 같거나 모양과 소리가 비슷한 글자가 많은 순
+const TWINS = ['กคขถภ', 'ดตคท', 'บปษ', 'ผพฝฟภ', 'ถทธ', 'จฉช', 'สซศษ', 'รลว', 'งนมณ', 'ยญ', 'หฮ', 'าะำ', 'ีิึื', 'ุู', 'เแ', 'โไใ', 'อฮ'];
+const near = (x, y) => TWINS.some((t) => t.includes(x) && t.includes(y));
+const likeness = (a, b) => ((a.length === 1) === (b.length === 1) ? 10 : 0)
+  + [...new Set(a)].reduce((n, ch) => n + (b.includes(ch) ? 2 : [...b].some((y) => near(ch, y)) ? 1 : 0), 0);
 
 // k번 문장의 보기 4개. 소리, 뜻, 글자가 같은 것은 빼서 정답이 하나만 남는다
 function choices(phrases, k, count = 4) {
   const [th, ko, tones, mean] = phrases[k];
   const others = phrases.map((_, j) => j).filter((j) => {
     const p = phrases[j];
-    return j !== k && p[0] !== th && p[3] !== mean && !(p[1] === ko && p[2] === tones);
+    return j !== k && p[0] !== th && p[3].split(' (')[0] !== mean.split(' (')[0] && !(p[1] === ko && p[2] === tones);
   }).sort((a, b) => likeness(th, phrases[b][0]) - likeness(th, phrases[a][0]) || a - b);
   return [k, ...others.slice(0, count - 1)];
 }
@@ -55,13 +58,14 @@ function choices(phrases, k, count = 4) {
 function buildQuiz(lesson) {
   const len = lesson.phrases.length;
   // 상황 문제의 정답으로 나올 문장은 뒤로 미뤄 같은 문장이 두 번 나오지 않게 한다
-  const spread = [0, 2, 4, 6, 1, 3, 5, 7, 8, 9].filter((i) => i < len);
+  const spread = (lesson.order || [0, 2, 4, 6, 1, 3, 5, 7, 8, 9]).filter((i) => i < len);
   const asked = (lesson.talk || []).map((t) => t[2]);
-  const pick = [...spread.filter((i) => !asked.includes(i)), ...spread.filter((i) => asked.includes(i))];
+  const plain = spread.filter((i) => !lesson.tone?.includes(i));
+  const pick = [...plain.filter((i) => !asked.includes(i)), ...plain.filter((i) => asked.includes(i))];
   const types = lesson.talk ? ['say', 'hear', 'talk', 'say', 'talk', 'hear', 'talk']
     : lesson.tone ? ['tone', 'hear', 'read', 'tone', 'hear', 'read', 'tone']
       : ['read', 'hear', 'say', 'read', 'hear', 'say', 'read'];
-  let talked = 0, used = 0;
+  let talked = 0, used = 0, toned = 0;
   const choose = types.map((type) => {
     if (type === 'talk') {
       const [, , answer, cue] = lesson.talk[talked];
@@ -71,11 +75,11 @@ function buildQuiz(lesson) {
       }
       return { type, talk: n, answer, cue, options: choices(lesson.phrases, answer) };
     }
-    const k = pick[used++];
     if (type === 'tone') {
-      const answer = lesson.phrases[k][2];
-      return { type, k, answer, options: [answer, ...[...'평낮내높올'].filter((t) => t !== answer).slice(0, 3)] };
+      const k = lesson.tone[toned++]; // 성조 문제로 낼 문장 번호
+      return { type, k, answer: lesson.phrases[k][2], options: [...'평낮내높올'] };
     }
+    const k = pick[used++];
     return { type, k, answer: k, options: choices(lesson.phrases, k) };
   });
   return [...choose, ...lesson.write.map(([text, prompt, ko]) => ({ type: 'write', answer: text, prompt, ko }))];
