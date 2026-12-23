@@ -1,8 +1,10 @@
-// 학습 음성 만들기: node voice.mjs (GEMINI_API_KEY와 ffmpeg 필요). 앱은 이 파일 없이 돌아간다
+// 학습 음성 만들기: node voice.mjs (ffmpeg 필요. Gemini API 키는 물어보거나 GEMINI_API_KEY에서 읽는다). 앱은 이 파일 없이 돌아간다
 // 이미 만든 음성은 건너뛰므로, 한도에 걸리면 나중에 그대로 다시 실행하면 된다.
 import { createHash } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { createInterface } from 'node:readline';
+import { Writable } from 'node:stream';
 import { fileURLToPath } from 'node:url';
 import content from './public/lessons.js';
 import SCRIPT from './public/script.js';
@@ -29,6 +31,13 @@ export function texts() {
 // ครับ은 남자 목소리, 나머지는 여자 목소리
 const voiceOf = (text) => (text.includes('ครับ') ? 'Iapetus' : 'Erinome');
 export const fileOf = (text) => createHash('sha1').update([MODEL, STYLE, voiceOf(text), text].join('|')).digest('hex').slice(0, 12);
+
+// 키는 화면에도 파일에도 남기지 않는다
+const askKey = () => new Promise((done) => {
+  process.stdout.write('Gemini API 키를 붙여 넣고 Enter (화면에는 안 보여요): ');
+  const rl = createInterface({ input: process.stdin, output: new Writable({ write: (_, __, next) => next() }), terminal: true });
+  rl.question('', (key) => { rl.close(); console.log(); done(key.trim()); });
+});
 
 const wait = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
 async function speech(text) {
@@ -62,7 +71,8 @@ function saveMp3(wav, file) {
 }
 
 async function main() {
-  if (!process.env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY가 없어요.');
+  if (!process.env.GEMINI_API_KEY && process.stdin.isTTY) process.env.GEMINI_API_KEY = await askKey();
+  if (!process.env.GEMINI_API_KEY) throw new Error('Gemini API 키가 없어요.');
   mkdirSync(OUT, { recursive: true });
   const all = texts();
   const has = (text) => existsSync(`${OUT}${fileOf(text)}.mp3`);

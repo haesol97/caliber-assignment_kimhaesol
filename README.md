@@ -21,7 +21,7 @@ npx wrangler deploy
 
 ## 음성
 태국어 음성은 `voice.mjs`가 Google Gemini TTS로 만들어 `public/audio/`에 mp3로 둡니다. 남성 말투는 남자 목소리, 나머지는 여자 목소리입니다.
-`GEMINI_API_KEY`와 ffmpeg가 필요하고, 이미 만든 음성은 건너뜁니다. 학습 내용을 고쳤으면 다시 실행합니다.
+Gemini API 키(실행하면 물어봅니다)와 ffmpeg가 필요하고, 이미 만든 음성은 건너뜁니다. 학습 내용을 고쳤으면 다시 실행합니다.
 ```
 node voice.mjs
 ```
