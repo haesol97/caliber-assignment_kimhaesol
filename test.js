@@ -129,3 +129,13 @@ test('틀린 자리에도 꽂히고, 옮기면 자리를 바꾼다', () => {
   assert.ok(solved([...Array(9).keys()]));
   assert.ok(!solved(b));
 });
+test('음성 자르기: 긴 쉼에서만 자르고, 헷갈리면 멈춘다', async () => {
+  const { split } = await import('./voice.mjs');
+  // [소리 ms, 쉼 ms, 소리 ms ...]
+  const sound = (...ms) => Int16Array.from(ms.flatMap((n, i) => Array.from({ length: n * 24 }, (_, k) => (i % 2 ? 0 : 8000 * Math.sin(k / 10)))));
+  const lengths = split(sound(500, 200, 400, 1000, 300, 900, 600), 3).map((part) => Math.round(part.length / 24));
+  assert.deepStrictEqual(lengths, [1600, 1250, 1050]);
+  assert.throws(() => split(sound(500, 900, 400, 850, 300), 2)); // 쉼 둘이 비슷하다
+  assert.throws(() => split(sound(500, 1000, 400), 3)); // 글이 하나 모자란다
+  assert.strictEqual(split(sound(500), 1).length, 1);
+});
