@@ -19,6 +19,14 @@ npx wrangler deploy
 ```
 첫 명령이 알려 주는 `database_id`를 `wrangler.toml`에 적은 뒤 나머지를 실행합니다.
 
+## 음성
+태국어 음성은 `voice.mjs`가 Google Gemini TTS로 만들어 `public/audio/`에 mp3로 둡니다. 남성 말투는 남자 목소리, 나머지는 여자 목소리입니다.
+`GEMINI_API_KEY`와 ffmpeg가 필요하고, 이미 만든 음성은 건너뜁니다. 학습 내용을 고쳤으면 다시 실행합니다.
+```
+node voice.mjs
+```
+음성 파일이 없는 글은 기기의 태국어 음성으로 읽습니다.
+
 ## 테스트
 ```
 node --test
@@ -27,7 +35,7 @@ node --test
 ## 참고
 - 설계: [docs/design.md](docs/design.md)
 - 왓메우는 제작자의 기존 캐릭터이며 이번 과제 전에 만든 이미지입니다.
-- 태국어 내용은 AI가 만든 초안으로, 태국인 검수 전입니다.
+- 태국어 내용은 AI가 만들고 별도의 AI 검수를 거쳤습니다. 태국인 확인은 아직이며, 물어볼 것은 [docs/native-check.md](docs/native-check.md)에 있습니다.
 
 ## 사진 출처
 퍼즐 그림은 Wikimedia Commons의 Supanut Arunoprayote 사진을 정사각형으로 잘라 크기를 줄인 것입니다. 원본 라이선스는 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)입니다.

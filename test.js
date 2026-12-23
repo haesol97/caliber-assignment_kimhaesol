@@ -33,7 +33,8 @@ test('성조 계산', () => {
 test('생기초의 한 음절 예시는 적어 둔 성조가 규칙과 같다', () => {
   for (const lesson of SCRIPT) {
     for (const [th, ko, tones, , say] of lesson.phrases) {
-      if (!ko.includes('-')) assert.strictEqual(toneOf(say || th), tones, th);
+      if (th.length === 1) assert.strictEqual(toneOf(th + 'อ'), tones[0], th); // 자음 카드는 이름 앞의 글자 소리만
+      else if (!ko.includes('-')) assert.strictEqual(toneOf(say || th), tones, th);
     }
   }
 });
@@ -52,8 +53,8 @@ test('퀴즈 10문제, 뒤 3개는 쓰기, 정답은 보기 중 하나뿐', () =
     assert.strictEqual(quiz.length, 10, lesson.title);
     assert.deepStrictEqual(quiz.map((q) => q.type === 'write'), [...Array(7).fill(false), true, true, true]);
     for (const q of quiz.slice(0, 7)) {
-      assert.strictEqual(q.options.length, 4, `${lesson.title} ${q.type}`);
-      assert.strictEqual(new Set(q.options).size, 4);
+      assert.strictEqual(q.options.length, q.type === 'tone' ? 5 : 4, `${lesson.title} ${q.type}`);
+      assert.strictEqual(new Set(q.options).size, q.options.length);
       assert.strictEqual(q.options.filter((o) => o === q.answer).length, 1);
       if (q.type !== 'tone' && q.type !== 'amount') {
         const [, ko, tones, mean] = lesson.phrases[q.answer];
@@ -92,6 +93,16 @@ test('여성 말투: 질문은 คะ, 평서문은 ค่ะ', () => {
     assert.strictEqual(tones.slice(-1), toneOf(mean.endsWith('?') ? 'คะ' : 'ค่ะ'), th);
     assert.ok(ko.endsWith('카'));
     assert.deepStrictEqual(learner(phrase, 'm'), phrase);
+  }
+});
+
+test('음성을 만들었으면 앱이 소리 내는 글마다 파일이 있다', async () => {
+  const VOICE = require('./public/voice.js');
+  const { texts, fileOf } = await import('./voice.mjs');
+  if (!Object.keys(VOICE).length) return; // 아직 만들기 전: 기기 음성으로 읽는다
+  for (const text of texts()) {
+    assert.strictEqual(VOICE[text], fileOf(text), text);
+    assert.ok(require('node:fs').existsSync(`${__dirname}/public/audio/${VOICE[text]}.mp3`), text);
   }
 });
 
