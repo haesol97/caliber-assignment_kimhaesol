@@ -52,7 +52,7 @@ async function askKey() {
 }
 
 const wait = (seconds) => new Promise((done) => setTimeout(done, seconds * 1000));
-// 무료 한도는 요청 수로 세므로 여러 글을 긴 쉼으로 띄워 한 번에 읽힌다. 받은 소리(base64 WAV)들을 돌려준다
+// 무료 한도는 요청 수로 세므로 여러 글을 긴 쉼으로 띄워 한 번에 읽힌다. 마지막 글을 빠뜨릴 때가 있어 버릴 글을 끝에 하나 붙인다. 받은 소리(base64 WAV)들을 돌려준다
 async function speech(group) {
   for (let tries = 0; ; tries++) {
     const res = await fetch('https://generativelanguage.googleapis.com/v1beta/interactions', {
@@ -60,7 +60,7 @@ async function speech(group) {
       headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
       body: JSON.stringify({
         model: MODEL,
-        input: [{ type: 'user_input', content: group.map((text) => ({ type: 'text', text: `${text} <long pause>`, annotations: [{ type: 'speech_metadata', style: STYLE }] })) }],
+        input: [{ type: 'user_input', content: [...group, group[0]].map((text) => ({ type: 'text', text: `${text} <long pause>`, annotations: [{ type: 'speech_metadata', style: STYLE }] })) }],
         response_format: { type: 'audio' },
         generation_config: { speech_config: [{ voice: voiceOf(group[0]) }] },
       }),
@@ -74,8 +74,9 @@ async function speech(group) {
       detail = await res.text();
       if (res.status !== 429 && res.status < 500) throw new Error(`${res.status} ${detail}`);
     }
-    if (tries === 3) throw new Error(`${res.status === 429 ? '무료 한도에 걸렸어요. 나중에 다시 실행하면 이어서 만들어요.' : `음성을 받지 못했어요 (${res.status}).`}\n${detail}`);
-    await wait(20 * (tries + 1));
+    if (tries === (res.status === 429 ? 10 : 3)) throw new Error(`${res.status === 429 ? '무료 한도에 걸렸어요. 나중에 다시 실행하면 이어서 만들어요.' : `음성을 받지 못했어요 (${res.status}).`}\n${detail}`);
+    if (res.status === 429 && !tries) console.log(`한도에 걸려 1분씩 기다려요. 그대로 두세요. ${detail.match(/"quotaId": *"([^"]+)/)?.[1] || detail.slice(0, 300)}`);
+    await wait(res.status === 429 ? 60 : 20 * (tries + 1));
   }
 }
 
@@ -120,14 +121,17 @@ async function main() {
   // 받아 둔 원본 하나를 잘라 저장한다. 모두 잘린 뒤에만 파일을 쓴다
   const save = ({ group, audio }) => {
     const sounds = audio.map((data) => decode(Buffer.from(data, 'base64')));
-    const parts = sounds.length === group.length ? sounds : sounds.length === 1 ? split(sounds[0], group.length) : null;
-    if (!parts) throw new Error(`글 ${group.length}개에 소리 ${sounds.length}개가 왔어요.`);
+    let parts = sounds;
+    if (sounds.length === 1) try { parts = split(sounds[0], group.length + 1); } catch { parts = split(sounds[0], group.length); }
+    if (parts.length < group.length) throw new Error(`글 ${group.length}개에 소리 ${parts.length}개가 왔어요.`);
     group.forEach((text, i) => { saveMp3(parts[i], path(text)); console.log(text); });
   };
+  // 자르지 못한 원본은 남겨 두고 다음 묶음으로 간다
+  const trySave = (kept) => { try { save(kept); } catch (error) { console.log(error.message); } };
   try {
     for (const name of readdirSync(KEEP)) {
       const kept = JSON.parse(readFileSync(KEEP + name));
-      if (kept.group.some((text) => all.includes(text) && !has(text))) save(kept);
+      if (kept.group.some((text) => all.includes(text) && !has(text))) trySave(kept);
     }
     const todo = all.filter((text) => !has(text));
     const groups = ['Iapetus', 'Erinome'].flatMap((voice) => {
@@ -136,12 +140,12 @@ async function main() {
     });
     if (groups.length && !process.env.GEMINI_API_KEY && process.stdin.isTTY) process.env.GEMINI_API_KEY = await askKey();
     if (groups.length && !process.env.GEMINI_API_KEY) throw new Error('Gemini API 키가 없어요.');
-    // 하나씩 차례로. 자르지 못하면 한도를 더 쓰지 않고 멈춘다
     for (const group of groups) {
       const kept = { group, audio: await speech(group) };
       writeFileSync(`${KEEP}${fileOf(group.join('|'))}.json`, JSON.stringify(kept));
-      save(kept);
+      trySave(kept);
     }
+    if (!all.every(has)) throw new Error('못 만든 음성이 있어요. 다시 실행하면 그것만 만들어요.');
   } catch (error) { problem = error; }
   const made = Object.fromEntries(all.filter(has).map((text) => [text, fileOf(text)]));
   // 더 쓰지 않는 음성은 다 만든 뒤에만 지운다

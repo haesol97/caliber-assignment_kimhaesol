@@ -96,13 +96,14 @@ test('여성 말투: 질문은 คะ, 평서문은 ค่ะ', () => {
   }
 });
 
-test('음성을 만들었으면 앱이 소리 내는 글마다 파일이 있다', async () => {
+test('녹음 목록과 파일이 맞는다 (목록에 없는 글은 기기 음성으로 읽는다)', async () => {
   const VOICE = require('./public/voice.js');
   const { texts, fileOf } = await import('./voice.mjs');
-  if (!Object.keys(VOICE).length) return; // 아직 만들기 전: 기기 음성으로 읽는다
-  for (const text of texts()) {
-    assert.strictEqual(VOICE[text], fileOf(text), text);
-    assert.ok(require('node:fs').existsSync(`${__dirname}/public/audio/${VOICE[text]}.mp3`), text);
+  const spoken = new Set(texts());
+  for (const [text, file] of Object.entries(VOICE)) {
+    assert.ok(spoken.has(text), text);
+    assert.strictEqual(file, fileOf(text), text);
+    assert.ok(require('node:fs').existsSync(`${__dirname}/public/audio/${file}.mp3`), text);
   }
 });
 
