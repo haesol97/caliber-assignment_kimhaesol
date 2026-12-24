@@ -28,11 +28,14 @@ export function texts() {
     for (const [th] of lesson.write) all.add(lesson.phrases.find((p) => p[0] === th)?.[4] || th);
   }
   all.add('ค่ะ'); // 여성 말투에서 ครับ 쓰기 문제를 대신한다
-  return [...all];
+  // 말투가 드러나지 않는 글은 남자 목소리('m|글')로도 만든다
+  const neutral = [...all].filter((text) => !/ครับ|ค่ะ|คะ/.test(text)).map((text) => `m|${text}`);
+  return [...all, ...neutral];
 }
-// ครับ은 남자 목소리, 나머지는 여자 목소리
-const voiceOf = (text) => (text.includes('ครับ') ? 'Iapetus' : 'Erinome');
-export const fileOf = (text) => createHash('sha1').update([MODEL, STYLE, voiceOf(text), text].join('|')).digest('hex').slice(0, 12);
+const plain = (key) => key.replace(/^m\|/, '');
+// ครับ과 'm|글'은 남자 목소리, 나머지는 여자 목소리
+const voiceOf = (key) => (key.startsWith('m|') || key.includes('ครับ') ? 'Iapetus' : 'Erinome');
+export const fileOf = (key) => createHash('sha1').update([MODEL, STYLE, voiceOf(key), plain(key)].join('|')).digest('hex').slice(0, 12);
 
 // 키는 화면에도 파일에도 남기지 않는다. 그냥 Enter를 누르면 복사해 둔 키를 읽는다 (Windows)
 const isKey = (text) => /^(AQ\.|AIza)[\w.-]{20,}$/.test(text);
@@ -60,7 +63,7 @@ async function speech(group) {
       headers: { 'content-type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
       body: JSON.stringify({
         model: MODEL,
-        input: [{ type: 'user_input', content: [...group, group[0]].map((text) => ({ type: 'text', text: `${text} <long pause>`, annotations: [{ type: 'speech_metadata', style: STYLE }] })) }],
+        input: [{ type: 'user_input', content: [...group, group[0]].map(plain).map((text) => ({ type: 'text', text: `${text} <long pause>`, annotations: [{ type: 'speech_metadata', style: STYLE }] })) }],
         response_format: { type: 'audio' },
         generation_config: { speech_config: [{ voice: voiceOf(group[0]) }] },
       }),

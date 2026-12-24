@@ -140,3 +140,33 @@ test('음성 자르기: 긴 쉼에서만 자르고, 헷갈리면 멈춘다', asy
   assert.throws(() => split(sound(500, 1000, 400), 3)); // 글이 하나 모자란다
   assert.strictEqual(split(sound(500), 1).length, 1);
 });
+
+test('틀린 문제는 다음 날부터 나오고, 맞히면 빠지고, 또 틀리면 하루 더 미뤄진다', () => {
+  const { dayOf, emptyMemo, isMemo, mark, dueMissed, examIn } = require('./public/remind.js');
+  assert.strictEqual(dayOf(new Date(2026, 11, 25, 0, 5)) - dayOf(new Date(2026, 11, 24, 23, 55)), 1);
+  let memo = mark(mark(emptyMemo(), 'talk-0-2', false, 10), 'basic-3-9', false, 9);
+  assert.ok(isMemo(memo) && !isMemo({ missed: { x: 1 }, exam: null }));
+  assert.deepStrictEqual(dueMissed(memo, 10), ['basic-3-9']);
+  assert.deepStrictEqual(dueMissed(memo, 11), ['basic-3-9', 'talk-0-2']);
+  memo = mark(mark(memo, 'basic-3-9', true, 11), 'talk-0-2', false, 11);
+  assert.deepStrictEqual([dueMissed(memo, 11), dueMissed(memo, 12)], [[], ['talk-0-2']]);
+  assert.deepStrictEqual([null, 10, 9, 5].map((exam) => examIn({ ...memo, exam }, 11)), [0, 1, 0, 0]);
+});
+
+test('받아쓰기: 소리가 같은 말은 빼고, 답을 자판으로 모두 쓸 수 있다', () => {
+  const { dictatable } = require('./public/remind.js');
+  assert.deepStrictEqual(dictatable([['ข้า', '카아', '내'], ['ค่า', '카아', '내'], ['มา', '마아', '평']]).map((c) => c[0]), ['มา']);
+  for (const gender of ['m', 'f']) for (const lesson of ALL) {
+    const cards = dictatable(lesson.phrases.map((p) => learner(p, gender)));
+    assert.ok(cards.length >= 3, lesson.title);
+    for (const [th] of cards) assert.ok([...normalize(th)].every((ch) => keysFor(lesson, th).includes(ch)), th);
+  }
+});
+
+test('캘린더 알림은 다음 날 저녁 8시, 월말도 넘어간다', () => {
+  const { reminder } = require('./public/remind.js');
+  const ics = reminder('https://example.com/', new Date(2026, 11, 31, 22, 0));
+  assert.match(ics, /DTSTART:20270101T200000\r\n/);
+  assert.match(ics, /TRIGGER:PT0M/);
+  assert.ok(ics.split('\r\n').every((line) => Buffer.byteLength(line) <= 75));
+});
