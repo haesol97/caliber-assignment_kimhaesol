@@ -165,3 +165,5 @@ a.link { display: inline-flex; align-items: center; min-height: 2.75rem; }
   .cat img { width: 3.25rem; height: 4rem; }
   .hero .board { margin-top: .75rem; }
 }
+.remind { min-height: 2.75rem; padding: .6rem 1rem; border: 1px solid var(--line); border-radius: .75rem; background: #fff; font-weight: 700; }
+.review + .review { border-top: 0; }

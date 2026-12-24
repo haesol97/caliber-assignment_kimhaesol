@@ -28,6 +28,10 @@ function load() {
 let state = load();
 // name: 이 기기 진도의 주인. dirty: 계정에 아직 못 올린 변경이 있음
 let account = read(ACCOUNT) || { name: null, loggedIn: false, dirty: false };
+// 틀린 문제와 받아쓰기 날짜는 이 기기에만 둔다
+const MEMO = 'watmaew-memo';
+let memo = isMemo(read(MEMO)) ? read(MEMO) : emptyMemo();
+const saveMemo = (next) => { memo = next; write(MEMO, memo); };
 let syncText = '';
 let changes = 0;
 
@@ -97,6 +101,7 @@ async function logout() {
   if (account.dirty && !confirm('계정에 저장 못 한 진도가 있어요. 로그아웃하면 이 기기에서 지워져요. 그래도 할까요?')) return;
   await api('POST', '/api/logout', {});
   state = emptyState();
+  saveMemo(emptyMemo());
   account = { name: null, loggedIn: false, dirty: false };
   write(KEY, state);
   write(ACCOUNT, account);
@@ -106,17 +111,23 @@ async function logout() {
 
 // 태국어 읽어주기. voice.mjs로 만든 녹음(VOICE)을 틀고, 없는 글만 기기 음성으로 읽는다
 const synth = window.speechSynthesis;
-const thaiVoice = () => synth && synth.getVoices().find((v) => v.lang.toLowerCase().startsWith('th'));
-const audible = (text) => Boolean(VOICE[text] || thaiVoice());
+const thaiVoices = () => (synth ? synth.getVoices().filter((v) => v.lang.toLowerCase().startsWith('th')) : []);
+const thaiVoice = () => thaiVoices()[0];
+// 말하는 사람: 끝말로 알 수 있으면 그 사람, 아니면 고른 말투
+const speaker = (text) => (text.includes('ครับ') ? 'm' : /ค่ะ|คะ/.test(text) ? 'f' : state.gender);
+const isMale = (v) => /pattara|niwat|\bmale/i.test(v.name);
+// 녹음 파일. 말투가 드러나지 않는 글은 남자 녹음('m|글')이 따로 있으면 그것을 쓴다
+const recorded = (text) => (speaker(text) === 'm' && VOICE[`m|${text}`]) || VOICE[text];
+const audible = (text) => Boolean(recorded(text) || thaiVoice());
 const player = new Audio();
 const clips = new Map(); // 통째로 받아 두면 다시 누를 때 바로 나오고, iOS가 요구하는 구간 요청도 필요 없다
-function clip(text) {
-  if (!clips.has(text)) {
-    const loading = fetch(`audio/${VOICE[text]}.mp3`).then((res) => (res.ok ? res.blob() : Promise.reject(new Error(res.status)))).then(URL.createObjectURL);
-    loading.catch(() => clips.delete(text)); // 다음에 다시 받게
-    clips.set(text, loading);
+function clip(file) {
+  if (!clips.has(file)) {
+    const loading = fetch(`audio/${file}.mp3`).then((res) => (res.ok ? res.blob() : Promise.reject(new Error(res.status)))).then(URL.createObjectURL);
+    loading.catch(() => clips.delete(file)); // 다음에 다시 받게
+    clips.set(file, loading);
   }
-  return clips.get(text);
+  return clips.get(file);
 }
 let turn = 0;
 function quiet() {
@@ -127,18 +138,22 @@ function quiet() {
 const soundFailed = (failed) => document.querySelectorAll('.sound-error').forEach((p) => { p.textContent = failed ? '소리를 못 불러왔어요. 다시 눌러 주세요.' : ''; });
 async function speak(text, slow = false) {
   quiet();
-  if (!VOICE[text]) {
+  const file = recorded(text);
+  if (!file) {
     if (!synth) return;
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'th-TH';
     u.rate = slow ? 0.5 : 0.8;
-    u.voice = thaiVoice() || null;
+    const male = speaker(text) === 'm';
+    u.voice = thaiVoices().find((v) => isMale(v) === male) || thaiVoice() || null;
+    // ponytail: 기기에 맞는 성별의 음성이 없으면 음높이만 바꿔 흉내 낸다. 녹음이 다 생기면 필요 없다
+    if (Boolean(u.voice && isMale(u.voice)) !== male) u.pitch = male ? 0.7 : 1.4;
     synth.speak(u);
     return;
   }
   const mine = turn;
   try {
-    const url = await clip(text);
+    const url = await clip(file);
     if (mine !== turn) return;
     player.src = url;
     player.playbackRate = slow ? 0.7 : 1; // 높낮이는 그대로 두고 속도만 늦춘다
@@ -179,7 +194,7 @@ const closeBar = (value, max) => el('header', { class: 'bar' },
   el('progress', { max, value, 'aria-label': '진행' }));
 
 function sound(say) {
-  if (VOICE[say]) clip(say).catch(() => {}); // 미리 받아 둔다. 실패는 누를 때 알린다
+  if (recorded(say)) clip(recorded(say)).catch(() => {}); // 미리 받아 둔다. 실패는 누를 때 알린다
   const icon = svg('svg', { viewBox: '0 0 24 24', class: 'speaker', 'aria-hidden': 'true' },
     svg('path', { d: 'M4 9v6h4l5 4V5L8 9Z', class: 'cone' }), svg('path', { d: 'M16 9q2 3 0 6' }), svg('path', { d: 'M19 6.5q4 5.5 0 11' }));
   return el('div', { class: 'sound' },
@@ -290,6 +305,11 @@ function home() {
   const resume = course.lessons.findIndex((_, i) => mine.at[i]);
   const next = resume >= 0 ? resume : course.lessons.findIndex((_, i) => !mine.done.includes(i));
   const win = solved(mine.board);
+  const due = dueMissed(memo, dayOf()).length;
+  const days = examIn(memo, dayOf());
+  const learned = Object.keys(COURSES).some((key) => state[key].done.length);
+  const exam = learned && el('a', { class: 'review', href: '#exam' }, el('strong', {}, '받아쓰기 시험'),
+    el('span', {}, days ? `다음 시험은 ${days}일 뒤. 미리 봐도 돼요` : '오늘 볼 차례예요. 듣고 쓰기 5문제'));
   const hero = el('a', { class: 'hero', href: '#puzzle', 'aria-label': `내 퍼즐, 조각 ${count}개 모음. 퍼즐판 열기` },
     win ? doneArt(id) : el('div', { class: 'board mini' }, mine.board.map((piece, slot) =>
       el('div', { class: `slot${piece !== null ? ' filled' : ''}`, style: slotStyle(slot) },
@@ -301,6 +321,8 @@ function home() {
       el('button', { type: 'button', 'data-key': `tab-${key}`, 'aria-pressed': String(key === id), onclick: () => { state.course = key; save(); render(); } }, c.name))),
     hero,
     (win || count === 0) && cat('watmaew-greeting.png', win ? '퍼즐을 다 맞췄어요!' : '싸왓디! 한 조각씩 모아 봐요.'),
+    due > 0 && el('a', { class: 'review', href: '#again' }, el('strong', {}, '지난번에 틀린 문제'), el('span', {}, `${due}문제 다시 풀기`)),
+    !days && exam,
     el('h2', {}, id === 'basic' ? '순서대로 배우기' : '지금 필요한 상황'),
     el('ul', { class: 'situations' }, course.lessons.map((lesson, i) => {
       const done = mine.done.includes(i);
@@ -309,6 +331,7 @@ function home() {
         el('strong', {}, `${id === 'basic' ? `${i + 1}. ` : ''}${lesson.title}`), el('span', {}, lesson.scene), status && el('em', {}, status)));
     })),
     count > 0 && el('a', { class: 'review', href: '#review' }, el('strong', {}, '섞어서 복습하기'), el('span', {}, '끝낸 세션에서 5문제')),
+    days > 0 && exam,
     el('p', { class: 'account' }, !SERVER ? '진도는 이 기기에 저장돼요.' : account.loggedIn
       ? [el('b', {}, account.name), el('span', { class: 'sync', role: 'status' }, syncText), button('로그아웃', logout, 'link')]
       : [el('a', { class: 'link', href: '#login' }, account.name ? '다시 로그인해서 진도 저장' : '로그인해서 진도 저장')]),
@@ -333,6 +356,7 @@ const writePrompt = (q) => (writeAnswer(q) === 'ค่ะ' ? '여자가 평서�
 const writeAnswer = (q) => (q.answer === 'ครับ' && state.gender === 'f' ? 'ค่ะ' : q.answer);
 // 문제의 정답 문장: [태국어, 발음, 성조, 뜻, 읽어 줄 글]
 function answerOf(lesson, q) {
+  if (q.card) return q.card;
   if (q.type === 'write') {
     const th = writeAnswer(q);
     const card = lesson.phrases.find((p) => p[0] === th);
@@ -398,7 +422,8 @@ function question(id, lesson, q, { next, label }) {
       finish(right, typed, right && tries === 0);
     }, 'primary check');
     set(typed);
-    return [el('p', { class: 'mean big' }, writePrompt(q)), q.ko && el('p', { class: 'heard' }, ko), listen(answerSound),
+    return [el('p', { class: 'mean big' }, q.card ? '들은 대로 쓰세요' : writePrompt(q)),
+      q.card && button('뜻 보기', (e) => e.target.replaceWith(el('p', { class: 'heard' }, mean)), 'link'), q.ko && el('p', { class: 'heard' }, ko), listen(answerSound),
       el('p', { class: 'muted' }, '글자를 눌러 태국어로 쓰세요. 왼쪽부터, 위아래 글자는 자음 다음에.'), input, hint, keys, check, feedback];
   }
 
@@ -495,6 +520,7 @@ function session(id, i) {
   const more = (to) => to.n < quiz.length + (to.again || []).length;
   const next = (scored) => {
     const to = after(scored);
+    if (!retry) saveMemo(mark(memo, `${id}-${i}-${asked}`, scored, dayOf()));
     if (more(to)) return go(to);
     const first = !mine.done.includes(i);
     if (first) mine.done.push(i);
@@ -513,28 +539,71 @@ function session(id, i) {
     ...question(id, lesson, quiz[asked], { next, label })];
 }
 
-// 섞어서 복습: 끝낸 세션에서 5문제. 점수도 저장도 없다
+// 한 문제씩 푸는 모음 셋. 문제는 [코스, 세션, 문제, 기록 열쇠]
+const DRILLS = {
+  // 섞어서 복습: 끝낸 세션에서 5문제. 기록이 없다
+  review: {
+    name: '복습', end: '복습 끝!', say: '잊을 만할 때 또 봐요. 그게 제일 오래 남아요.',
+    list: () => shuffle(state[state.course].done.flatMap((i) => buildQuiz(COURSES[state.course].lessons[i])
+      .filter((q) => ['say', 'hear', 'read', 'tone'].includes(q.type)).map((q) => [state.course, COURSES[state.course].lessons[i], q]))).slice(0, 5),
+  },
+  // 어제까지 틀린 문제. 맞히면 목록에서 빠지고, 또 틀리면 내일 다시 나온다
+  again: {
+    name: '틀린 문제', end: '다시 풀기 끝!', say: '맞힌 문제는 뺐어요. 또 틀린 문제는 내일 다시 물어볼게요.',
+    list: () => dueMissed(memo, dayOf()).slice(0, 10).map((key) => {
+      const [id, i, n] = key.split('-');
+      const lesson = COURSES[id].lessons[i];
+      return [id, lesson, buildQuiz(lesson)[n], key];
+    }),
+  },
+  // 받아쓰기 시험: 두 코스에서 배운 말을 듣고 쓴다. 소리를 낼 수 있는 말만
+  exam: {
+    name: '받아쓰기', end: '받아쓰기 끝!', say: '듣고 쓸 수 있으면 진짜 아는 거예요.',
+    list: () => {
+      const cards = Object.entries(COURSES).flatMap(([id, c]) => state[id].done.flatMap((i) => c.lessons[i].phrases.map((p) => [...learner(p, state.gender).slice(0, 4), p[4], id, i])));
+      return shuffle(dictatable(cards).filter(([th, , , , say]) => audible(say || th))).slice(0, 5)
+        .map(([th, ko, tones, mean, say, id, i]) => [id, COURSES[id].lessons[i], { type: 'write', answer: th, card: [th, ko, tones, mean, say] }]);
+    },
+  },
+};
 let deck = null;
-function review() {
-  const id = state.course;
-  const { lessons } = COURSES[id];
-  const next = () => {
+function drill(kind) {
+  const { name, end, say, list } = DRILLS[kind];
+  deck = deck || { n: 0, right: 0, missed: [], list: list() };
+  const total = deck.list.length;
+  const next = (scored) => {
+    const [, lesson, q, key] = deck.list[deck.n];
+    if (scored) deck.right += 1;
+    else deck.missed.push([answerOf(lesson, q), false]);
+    if (key) saveMemo(mark(memo, key, scored, dayOf()));
     deck.n += 1;
+    if (kind === 'exam' && deck.n === total) saveMemo({ ...memo, exam: dayOf() });
     resetQuestion();
     quiet();
     show();
     replay();
   };
-  deck = deck || { n: 0, list: shuffle(state[id].done.flatMap((i) => buildQuiz(lessons[i])
-    .filter((q) => ['say', 'hear', 'read', 'tone'].includes(q.type)).map((q) => [lessons[i], q]))).slice(0, 5) };
-  if (deck.n >= deck.list.length) {
-    return [title(deck.list.length ? '복습 끝!' : '아직 복습할 것이 없어요'),
-      cat('giggle.webp', deck.list.length ? '잊을 만할 때 또 봐요. 그게 제일 오래 남아요.' : '세션 하나를 먼저 끝내 봐요.'),
-      dock(el('a', { class: 'back', href: '#' }, '홈으로'), deck.list.length > 0 && button('5문제 더', () => { deck = null; show(); replay(); }, 'primary'))];
+  if (deck.n >= total) {
+    return [title(total ? end : '지금은 풀 문제가 없어요'),
+      total > 0 && el('p', { class: 'mean big' }, `${total}문제 중 ${deck.right}개 맞았어요`),
+      cat('giggle.webp', total ? say : kind === 'again' ? '틀린 문제는 다음 날 여기서 다시 물어볼게요.' : '세션 하나를 먼저 끝내 봐요.'),
+      ...missedList(deck.missed),
+      dock(el('a', { class: total && kind !== 'again' ? 'back' : 'primary', href: '#' }, '홈으로'), total > 0 && kind !== 'again' && button('5문제 더', () => { deck = null; show(); replay(); }, 'primary'))];
   }
-  const [lesson, q] = deck.list[deck.n];
-  return [closeBar(deck.n, deck.list.length), title(`복습 ${deck.n + 1} / ${deck.list.length}`),
-    ...question(id, lesson, q, { next, label: () => (deck.n + 1 < deck.list.length ? '다음 문제' : '끝내기') })];
+  const [id, lesson, q] = deck.list[deck.n];
+  return [closeBar(deck.n, total), title(`${name} ${deck.n + 1} / ${total}`),
+    ...question(id, lesson, q, { next, label: () => (deck.n + 1 < total ? '다음 문제' : '결과 보기') })];
+}
+
+const missedList = (missed) => (missed.length ? [el('h2', {}, '눌러서 다시 듣기'),
+  el('ul', { class: 'missed' }, missed.map(([[th, ko, , mean, say], right]) => el('li', {},
+    button([el('span', { lang: 'th' }, th), el('b', {}, (ko || '').replaceAll('-', '')), el('span', {}, mean), right && el('em', {}, '✓ 다시 맞힘')], () => speak(say || th)))))] : []);
+
+// 서버 없이 폰을 울리는 방법: 내일 저녁 8시 일정을 캘린더에 넣는다
+function addReminder() {
+  const file = URL.createObjectURL(new Blob([reminder(location.origin + location.pathname)], { type: 'text/calendar' }));
+  el('a', { href: file, download: 'watmaew.ics' }).click();
+  setTimeout(() => URL.revokeObjectURL(file), 60000);
 }
 
 function showReward(id, i, first, { score, again = [], fixed = [] }, quiz) {
@@ -546,9 +615,9 @@ function showReward(id, i, first, { score, again = [], fixed = [] }, quiz) {
     title(`10문제 중 ${score}개 맞았어요`),
     el('div', { class: 'reward' }, pieceSvg(id, PIECE[i], 'reward')),
     cat('giggle.webp', first ? `"${lesson.title}" 끝! 퍼즐 조각 하나를 받았어요.` : '복습 끝! 이 조각은 이미 가지고 있어요.'),
-    missed.length > 0 && el('h2', {}, '눌러서 다시 듣기'),
-    missed.length > 0 && el('ul', { class: 'missed' }, missed.map(([[th, ko, , mean, say], right]) => el('li', {},
-      button([el('span', { lang: 'th' }, th), el('b', {}, (ko || '').replaceAll('-', '')), el('span', {}, mean), right && el('em', {}, '✓ 다시 맞힘')], () => speak(say || th))))),
+    ...missedList(missed),
+    again.length > 0 && el('p', { class: 'muted' }, `틀린 ${again.length}문제는 내일 홈에서 다시 물어볼게요.`),
+    again.length > 0 && button('내일 저녁 8시 알림을 캘린더에 넣기', addReminder, 'remind'),
     dock(el('a', { class: 'back', href: '#' }, '홈으로'), el('a', { class: 'primary', href: '#puzzle' }, '퍼즐 맞추기')),
   ].filter(Boolean));
   scrollTo(0, 0);
@@ -608,7 +677,7 @@ function render() {
   const m = location.hash.match(/^#(basic|talk)-([0-8])$/);
   if (m) state.course = m[1];
   if (location.hash === '#login' && (account.loggedIn || !SERVER)) history.replaceState(null, '', '#');
-  const view = location.hash === '#login' ? loginView() : !state.gender ? chooser() : m ? session(m[1], Number(m[2])) : location.hash === '#puzzle' ? puzzle() : location.hash === '#review' ? review() : home();
+  const view = location.hash === '#login' ? loginView() : !state.gender ? chooser() : m ? session(m[1], Number(m[2])) : location.hash === '#puzzle' ? puzzle() : DRILLS[location.hash.slice(1)] ? drill(location.hash.slice(1)) : home();
   const key = document.activeElement?.dataset.key;
   app.replaceChildren(...view.filter(Boolean));
   if (key) app.querySelector(`[data-key="${key}"]`)?.focus();

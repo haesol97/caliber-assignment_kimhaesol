@@ -87,7 +87,7 @@ function buildQuiz(lesson) {
 
 // 쓰기 자판: 답에 든 글자와 헷갈릴 글자 5개
 function keysFor(lesson, answer) {
-  const need = [...new Set(answer)];
+  const need = [...new Set(answer.replace(/\s/g, ''))];
   const extra = [...new Set([...lesson.phrases.map((p) => p[0]).join(''), ...'กคดตนมาีะ่้'])]
     .filter((ch) => ch.trim() && !need.includes(ch)).slice(0, 5);
   return [...need, ...extra].sort();
