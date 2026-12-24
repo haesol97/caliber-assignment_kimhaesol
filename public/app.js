@@ -14,6 +14,8 @@ const COURSES = {
 
 // 진도는 먼저 이 기기에 두고, 로그인했으면 계정에도 저장한다
 const ACCOUNT = 'watmaew-account';
+// 공개판(GitHub Pages)에는 계정 서버가 없어서 로그인을 숨긴다. 진도는 이 기기에만 저장된다
+const SERVER = !location.hostname.endsWith('.github.io');
 const read = (key) => { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } };
 function write(key, value) {
   try { localStorage.setItem(key, JSON.stringify(value)); } catch { /* 사생활 보호 모드: 이번 방문 동안만 유지 */ }
@@ -275,7 +277,7 @@ function chooser() {
       button([el('b', {}, '남성 말투'), el('span', { lang: 'th' }, 'ครับ 크랍')], () => pick('m'), 'option'),
       button([el('b', {}, '여성 말투'), el('span', { lang: 'th' }, 'ค่ะ / คะ 카')], () => pick('f'), 'option')),
     el('p', { class: 'muted' }, '홈에서 언제든 바꿀 수 있어요.'),
-    el('a', { class: 'link', href: '#login' }, '계정이 있어요. 로그인'),
+    SERVER && el('a', { class: 'link', href: '#login' }, '계정이 있어요. 로그인'),
   ];
 }
 
@@ -307,7 +309,7 @@ function home() {
         el('strong', {}, `${id === 'basic' ? `${i + 1}. ` : ''}${lesson.title}`), el('span', {}, lesson.scene), status && el('em', {}, status)));
     })),
     count > 0 && el('a', { class: 'review', href: '#review' }, el('strong', {}, '섞어서 복습하기'), el('span', {}, '끝낸 세션에서 5문제')),
-    el('p', { class: 'account' }, account.loggedIn
+    el('p', { class: 'account' }, !SERVER ? '진도는 이 기기에 저장돼요.' : account.loggedIn
       ? [el('b', {}, account.name), el('span', { class: 'sync', role: 'status' }, syncText), button('로그아웃', logout, 'link')]
       : [el('a', { class: 'link', href: '#login' }, account.name ? '다시 로그인해서 진도 저장' : '로그인해서 진도 저장')]),
     el('button', { type: 'button', class: 'link', 'data-key': 'gender', onclick: () => { state.gender = state.gender === 'f' ? 'm' : 'f'; save(); render(); } }, `${state.gender === 'f' ? '여성 말투 (ค่ะ)' : '남성 말투 (ครับ)'}로 배우는 중. 바꾸기`),
@@ -605,7 +607,7 @@ function puzzle() {
 function render() {
   const m = location.hash.match(/^#(basic|talk)-([0-8])$/);
   if (m) state.course = m[1];
-  if (location.hash === '#login' && account.loggedIn) history.replaceState(null, '', '#');
+  if (location.hash === '#login' && (account.loggedIn || !SERVER)) history.replaceState(null, '', '#');
   const view = location.hash === '#login' ? loginView() : !state.gender ? chooser() : m ? session(m[1], Number(m[2])) : location.hash === '#puzzle' ? puzzle() : location.hash === '#review' ? review() : home();
   const key = document.activeElement?.dataset.key;
   app.replaceChildren(...view.filter(Boolean));
