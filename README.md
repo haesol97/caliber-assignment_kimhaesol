@@ -14,28 +14,48 @@ https://github.com/haesol97/caliber-assignment_kimhaesol ([커밋 기록](https:
 배포한 사이트를 폰 크기(375x740)로 열고 직접 눌러 가며 캡처했습니다(2026-12-25). 8번, 9번, 10번은 여러 세션이나 날이 지난 모습을 보여 주려고 저장된 진도를 바꿔 찍었습니다.
 
 ### 시작하고 배우기
-| 1. 초기 화면 | 2. 홈 | 3. 배우기 |
-|:---:|:---:|:---:|
-| <img src="docs/img/01-start.webp" width="200" alt="남성 말투와 여성 말투를 고르는 첫 화면"> | <img src="docs/img/02-home.webp" width="200" alt="빈 퍼즐판과 상황 목록이 있는 홈"> | <img src="docs/img/03-learn.webp" width="200" alt="สวัสดีครับ를 성조 선과 한국어 발음으로 보여 주는 화면"> |
-| 가입 없이 말투만 고릅니다. | 지금 필요한 상황을 엽니다. | 소리를 듣고 성조 선을 봅니다. |
+<table>
+<tr><th width="33%">1. 초기 화면</th><th width="33%">2. 홈</th><th width="33%">3. 배우기</th></tr>
+<tr>
+<td align="center"><img src="docs/img/01-start.webp" width="200" alt="남성 말투와 여성 말투를 고르는 첫 화면"></td>
+<td align="center"><img src="docs/img/02-home.webp" width="200" alt="빈 퍼즐판과 상황 목록이 있는 홈"></td>
+<td align="center"><img src="docs/img/03-learn.webp" width="200" alt="สวัสดีครับ를 성조 선과 한국어 발음으로 보여 주는 화면"></td>
+</tr>
+<tr><td align="center">가입 없이 말투만 고릅니다.</td><td align="center">지금 필요한 상황을 엽니다.</td><td align="center">소리를 듣고 성조 선을 봅니다.</td></tr>
+</table>
 
 ### 퀴즈 풀기
-| 4. 고르기 | 5. 직접 쓰기 | 6. 결과 |
-|:---:|:---:|:---:|
-| <img src="docs/img/04-quiz.webp" width="200" alt="정답을 맞힌 고르기 문제"> | <img src="docs/img/05-write.webp" width="200" alt="글자 키로 ครับ를 쓰는 화면"> | <img src="docs/img/06-result.webp" width="200" alt="10문제 중 9개를 맞히고 퍼즐 조각 4개를 받은 화면"> |
-| 10문제 중 7문제입니다. | 마지막 3문제는 글자를 눌러 씁니다. | 퍼즐 4조각을 받고, 틀린 문제는 다음 날 다시 나옵니다. |
+<table>
+<tr><th width="33%">4. 고르기</th><th width="33%">5. 직접 쓰기</th><th width="33%">6. 결과</th></tr>
+<tr>
+<td align="center"><img src="docs/img/04-quiz.webp" width="200" alt="정답을 맞힌 고르기 문제"></td>
+<td align="center"><img src="docs/img/05-write.webp" width="200" alt="글자 키로 ครับ를 쓰는 화면"></td>
+<td align="center"><img src="docs/img/06-result.webp" width="200" alt="10문제 중 9개를 맞히고 퍼즐 조각 4개를 받은 화면"></td>
+</tr>
+<tr><td align="center">10문제 중 7문제입니다.</td><td align="center">마지막 3문제는 글자를 눌러 씁니다.</td><td align="center">퍼즐 4조각을 받고, 틀린 문제는 다음 날 다시 나옵니다.</td></tr>
+</table>
 
 ### 퍼즐 맞추기
-| 7. 첫 세션 뒤 | 8. 모으는 중 | 9. 완성 |
-|:---:|:---:|:---:|
-| <img src="docs/img/07-puzzle.webp" width="200" alt="퍼즐판에 3조각을 놓고 네 번째 조각을 고른 화면"> | <img src="docs/img/08-puzzle-more.webp" width="200" alt="36조각 중 20조각을 놓은 퍼즐판"> | <img src="docs/img/09-puzzle-done.webp" width="200" alt="완성된 방콕 왓프라깨우 황금 탑 사진"> |
-| 조각을 고르고 자리를 누릅니다. | 세션마다 4조각씩 늘어납니다. | 9세션을 마치면 명소 사진이 됩니다. |
+<table>
+<tr><th width="33%">7. 첫 세션 뒤</th><th width="33%">8. 모으는 중</th><th width="33%">9. 완성</th></tr>
+<tr>
+<td align="center"><img src="docs/img/07-puzzle.webp" width="200" alt="퍼즐판에 3조각을 놓고 네 번째 조각을 고른 화면"></td>
+<td align="center"><img src="docs/img/08-puzzle-more.webp" width="200" alt="36조각 중 20조각을 놓은 퍼즐판"></td>
+<td align="center"><img src="docs/img/09-puzzle-done.webp" width="200" alt="완성된 방콕 왓프라깨우 황금 탑 사진"></td>
+</tr>
+<tr><td align="center">조각을 고르고 자리를 누릅니다.</td><td align="center">세션마다 4조각씩 늘어납니다.</td><td align="center">9세션을 마치면 명소 사진이 됩니다.</td></tr>
+</table>
 
 ### 다시 떠올리기와 글자 읽기
-| 10. 다음 날 홈 | 11. 받아쓰기 | 12. 성조 읽기 |
-|:---:|:---:|:---:|
-| <img src="docs/img/12-nextday.webp" width="200" alt="지난번에 틀린 문제와 받아쓰기 시험이 나온 홈"> | <img src="docs/img/10-dictation.webp" width="200" alt="들은 문장을 글자 키로 쓰는 받아쓰기 화면"> | <img src="docs/img/11-tone.webp" width="200" alt="성조 부호가 붙은 ป่า를 배우는 화면"> |
-| 틀린 문제와 받아쓰기가 나옵니다. | 듣고 태국어로 씁니다. | 부호가 붙으면 읽는 법이 어떻게 달라지는지 배웁니다. |
+<table>
+<tr><th width="33%">10. 다음 날 홈</th><th width="33%">11. 받아쓰기</th><th width="33%">12. 성조 읽기</th></tr>
+<tr>
+<td align="center"><img src="docs/img/12-nextday.webp" width="200" alt="지난번에 틀린 문제와 받아쓰기 시험이 나온 홈"></td>
+<td align="center"><img src="docs/img/10-dictation.webp" width="200" alt="들은 문장을 글자 키로 쓰는 받아쓰기 화면"></td>
+<td align="center"><img src="docs/img/11-tone.webp" width="200" alt="성조 부호가 붙은 ป่า를 배우는 화면"></td>
+</tr>
+<tr><td align="center">틀린 문제와 받아쓰기가 나옵니다.</td><td align="center">듣고 태국어로 씁니다.</td><td align="center">부호가 붙으면 읽는 법이 어떻게 달라지는지 배웁니다.</td></tr>
+</table>
 
 ## 3. 1페이지 요약
 같은 내용의 A4 한 장: [docs/summary.pdf](docs/summary.pdf)
