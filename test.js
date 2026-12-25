@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { LESSONS, TALK_READ } = require('./public/lessons.js');
 const SCRIPT = require('./public/script.js');
 const { learner, toneOf, normalize, buildQuiz, keysFor } = require('./public/quiz.js');
-const { PIECE, edges, place, solved } = require('./public/puzzle.js');
+const { PIECES, edges, place, solved } = require('./public/puzzle.js');
 
 const ALL = [...SCRIPT, ...LESSONS];
 
@@ -107,16 +107,17 @@ test('녹음 목록과 파일이 맞는다 (목록에 없는 글은 기기 음�
   }
 });
 
-test('세션마다 서로 다른 조각 하나', () => {
-  assert.deepStrictEqual([...PIECE].sort(), [0, 1, 2, 3, 4, 5, 6, 7, 8]);
+test('세션마다 서로 다른 조각 4개, 모두 모으면 36개', () => {
+  assert.ok(PIECES.every((four) => four.length === 4));
+  assert.deepStrictEqual(PIECES.flat().sort((a, b) => a - b), [...Array(36).keys()]);
 });
 
-test('맞닿는 조각의 경계는 볼록과 오목이 짝, 모양은 9개 모두 다름', () => {
-  for (let id = 0; id < 9; id++) {
-    if (id % 3 < 2) assert.strictEqual(edges(id)[1], -edges(id + 1)[3]);
-    if (id < 6) assert.strictEqual(edges(id)[2], -edges(id + 3)[0]);
+test('맞닿는 조각의 경계는 볼록과 오목이 짝, 모양은 36개 모두 다름', () => {
+  for (let id = 0; id < 36; id++) {
+    if (id % 6 < 5) assert.strictEqual(edges(id)[1], -edges(id + 1)[3]);
+    if (id < 30) assert.strictEqual(edges(id)[2], -edges(id + 6)[0]);
   }
-  assert.strictEqual(new Set([...Array(9).keys()].map((i) => edges(i).join())).size, 9);
+  assert.strictEqual(new Set([...Array(36).keys()].map((i) => edges(i).join())).size, 36);
 });
 
 test('틀린 자리에도 꽂히고, 옮기면 자리를 바꾼다', () => {
@@ -169,4 +170,18 @@ test('캘린더 알림은 다음 날 저녁 8시, 월말도 넘어간다', () =>
   assert.match(ics, /DTSTART:20270101T200000\r\n/);
   assert.match(ics, /TRIGGER:PT0M/);
   assert.ok(ics.split('\r\n').every((line) => Buffer.byteLength(line) <= 75));
+});
+
+test('9조각이던 때의 저장도 36조각으로 이어진다', () => {
+  const { emptyState, isState, upgrade } = require('./public/sync.js');
+  const old = emptyState();
+  old.talk = { done: [0, 1], board: [0, null, null, null, null, 4, null, null, null], at: {} }; // 0은 제자리, 4는 5번 자리
+  old.basic.board = [...Array(9).keys()]; // 완성한 판
+  const now = upgrade(old);
+  assert.ok(isState(now));
+  assert.ok(solved(now.basic.board));
+  assert.deepStrictEqual(now.talk.done, [0, 1]);
+  assert.deepStrictEqual([0, 1, 6, 7].map((slot) => now.talk.board[slot]), [0, 1, 6, 7]);
+  assert.deepStrictEqual([16, 17, 22, 23].map((slot) => now.talk.board[slot]), [14, 15, 20, 21]);
+  assert.deepStrictEqual(upgrade(now), now);
 });
