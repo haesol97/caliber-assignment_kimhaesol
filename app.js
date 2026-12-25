@@ -22,7 +22,7 @@ function write(key, value) {
 }
 function load() {
   const saved = read(KEY);
-  const whole = saved && { ...emptyState(), ...saved };
+  const whole = saved && upgrade({ ...emptyState(), ...saved });
   return isState(whole) ? whole : emptyState();
 }
 let state = load();
@@ -83,13 +83,14 @@ async function pull() {
   const reply = await Promise.race([api('GET', '/api/progress'), new Promise((done) => setTimeout(done, 2500))]);
   if (reply?.status === 401 || (reply?.status === 200 && reply.data.name !== account.name)) return expired();
   if (reply?.status !== 200) return setSync('서버에 연결되면 저장할게요');
-  const remote = reply.data.state;
+  const remote = upgrade(reply.data.state);
   if (isState(remote)) state = account.dirty ? mergeState(state, remote) : { ...remote, course: state.course };
   write(KEY, state);
   setSync('저장됨');
   push();
 }
-function signedIn({ name, state: remote }) {
+function signedIn({ name, state: saved }) {
+  const remote = upgrade(saved);
   // 다른 사람이 쓰던 기기라면 그 사람 진도는 섞지 않는다
   const local = account.name && account.name !== name ? emptyState() : state;
   state = isState(remote) ? mergeState(local, remote) : local;
@@ -285,7 +286,7 @@ function chooser() {
   const pick = (gender) => { state.gender = gender; save(); show(); };
   return [
     title('왓메우 태국어'),
-    cat('watmaew-greeting.png', '하루 몇 분, 한국어로 배우는 태국어예요. 한 번 끝낼 때마다 퍼즐 한 조각!'),
+    cat('watmaew-greeting.png', '하루 몇 분, 한국어로 배우는 태국어예요. 한 번 끝낼 때마다 퍼즐 네 조각!'),
     el('h2', {}, '어떤 말투로 배울까요?'),
     el('p', { class: 'muted' }, '태국어는 말하는 사람에 따라 끝말이 달라요.'),
     el('div', { class: 'options' },
@@ -300,7 +301,7 @@ function home() {
   const id = state.course;
   const course = COURSES[id];
   const mine = state[id];
-  const count = mine.done.length;
+  const count = mine.done.length * 4;
   // 하던 세션이 있으면 그것부터
   const resume = course.lessons.findIndex((_, i) => mine.at[i]);
   const next = resume >= 0 ? resume : course.lessons.findIndex((_, i) => !mine.done.includes(i));
@@ -314,13 +315,13 @@ function home() {
     win ? doneArt(id) : el('div', { class: 'board mini' }, mine.board.map((piece, slot) =>
       el('div', { class: `slot${piece !== null ? ' filled' : ''}`, style: slotStyle(slot) },
         piece === null ? holeSvg(slot) : pieceSvg(id, piece, 'home')))),
-    el('span', {}, win ? '퍼즐 완성' : count ? `조각 ${count} / 9, ${9 - count}개 남았어요` : '한 번 끝낼 때마다 한 조각'));
+    el('span', {}, win ? '퍼즐 완성' : count ? `조각 ${count} / 36, ${36 - count}개 남았어요` : '한 번 끝낼 때마다 네 조각'));
   return [
     title('왓메우 태국어'),
     el('div', { class: 'tabs', role: 'group', 'aria-label': '코스' }, Object.entries(COURSES).map(([key, c]) =>
       el('button', { type: 'button', 'data-key': `tab-${key}`, 'aria-pressed': String(key === id), onclick: () => { state.course = key; save(); render(); } }, c.name))),
     hero,
-    (win || count === 0) && cat('watmaew-greeting.png', win ? '퍼즐을 다 맞췄어요!' : '싸왓디! 한 조각씩 모아 봐요.'),
+    (win || count === 0) && cat('watmaew-greeting.png', win ? '퍼즐을 다 맞췄어요!' : '싸왓디! 조각을 모아 봐요.'),
     due > 0 && el('a', { class: 'review', href: '#again' }, el('strong', {}, '지난번에 틀린 문제'), el('span', {}, `${due}문제 다시 풀기`)),
     !days && exam,
     el('h2', {}, id === 'basic' ? '순서대로 배우기' : '지금 필요한 상황'),
@@ -613,8 +614,8 @@ function showReward(id, i, first, { score, again = [], fixed = [] }, quiz) {
     .filter(([card], k, all) => all.findIndex(([other]) => other[0] === card[0]) === k);
   app.replaceChildren(...[
     title(`10문제 중 ${score}개 맞았어요`),
-    el('div', { class: 'reward' }, pieceSvg(id, PIECE[i], 'reward')),
-    cat('giggle.webp', first ? `"${lesson.title}" 끝! 퍼즐 조각 하나를 받았어요.` : '복습 끝! 이 조각은 이미 가지고 있어요.'),
+    el('div', { class: 'reward' }, PIECES[i].map((p) => pieceSvg(id, p, 'reward'))),
+    cat('giggle.webp', first ? `"${lesson.title}" 끝! 퍼즐 조각 4개를 받았어요.` : '복습 끝! 이 조각들은 이미 가지고 있어요.'),
     ...missedList(missed),
     again.length > 0 && el('p', { class: 'muted' }, `틀린 ${again.length}문제는 내일 홈에서 다시 물어볼게요.`),
     again.length > 0 && button('내일 저녁 8시 알림을 캘린더에 넣기', addReminder, 'remind'),
@@ -629,8 +630,13 @@ function puzzle() {
   const id = state.course;
   const course = COURSES[id];
   const mine = state[id];
-  const owned = mine.done.map((i) => PIECE[i]).filter((p) => !mine.board.includes(p));
-  const name = (piece) => course.lessons[PIECE.indexOf(piece)].title;
+  const owned = mine.done.flatMap((i) => PIECES[i]).filter((p) => !mine.board.includes(p));
+  // "인사 2번"처럼 어느 세션의 몇 번째 조각인지
+  const name = (piece) => {
+    const i = PIECES.findIndex((four) => four.includes(piece));
+    return `${course.lessons[i].title} ${PIECES[i].indexOf(piece) + 1}번`;
+  };
+  const wrong = mine.board.filter((piece, slot) => piece !== null && piece !== slot).length;
   // 다시 그려도 키보드 위치가 유지되게 같은 data-key에 포커스를 돌려준다
   const redraw = (key) => { render(); app.querySelector(`[data-key="${key}"]`)?.focus(); };
   const drop = (slot) => {
@@ -657,7 +663,7 @@ function puzzle() {
   const hint = !mine.done.length ? '세션 하나를 마치면 첫 조각이 생겨요.'
     : picked !== null ? '꽂을 자리를 누르세요. 틀려도 괜찮아요.'
       : owned.length ? '조각을 누른 다음 자리를 누르세요.'
-        : mine.board.every((piece, slot) => piece === null || piece === slot) ? '잘 맞았어요. 다음 조각을 모아 봐요.' : '모양이 안 맞는 곳을 눌러 옮겨 보세요.';
+        : !wrong ? '잘 맞았어요. 다음 조각을 모아 봐요.' : `자리가 다른 조각이 ${wrong}개 있어요. 눌러서 옮겨 보세요.`;
   const next = course.lessons.findIndex((_, i) => !mine.done.includes(i));
   return [
     back, title(`${course.name} 퍼즐`),

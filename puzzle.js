@@ -1,14 +1,20 @@
-// 3x3 직소 조각의 모양과 배치 상태. 화면과 무관한 순수 함수만 둔다.
-const N = 3;
-const S = 300; // 칸 하나의 크기. 그림은 900x900
+// 6x6 직소 조각의 모양과 배치 상태. 화면과 무관한 순수 함수만 둔다.
+const N = 6;
+const S = 300; // 칸 하나의 크기. 그림은 1800x1800
 const PAD = 70; // 볼록 튀어나온 부분의 여유
 
 // 안쪽 경계의 볼록 방향. H[r][c]: r행과 r+1행 사이, V[r][c]: c열과 c+1열 사이
-const H = [[1, -1, 1], [-1, 1, -1]];
-const V = [[-1, 1], [1, -1], [-1, -1]];
+// 36조각의 모양이 모두 다르게 나오는 조합을 찾아 넣었다. 그래서 하늘처럼 그림이 비슷한 조각도 모양으로 구분된다
+const signs = (rows) => rows.split(' ').map((row) => [...row].map((s) => (s === '+' ? 1 : -1)));
+const H = signs('-+---- +++-++ -+++-- --+--+ +--+-+');
+const V = signs('-++-+ -+--- ++-++ +---+ +-+++ +---+');
 
-// 세션 i를 마치면 받는 조각. 순서대로 주면 자리를 생각할 필요가 없어서 섞는다
-const PIECE = [4, 0, 8, 2, 6, 3, 1, 7, 5];
+// 세션 i를 마치면 받는 조각 4개. 서로 맞닿는 2x2 묶음이라 받자마자 맞춰 볼 수 있다.
+// 순서대로 주면 자리를 생각할 필요가 없어서 묶음의 위치도, 묶음 안의 순서도 섞는다
+const PIECES = [4, 0, 8, 2, 6, 3, 1, 7, 5].map((block) => {
+  const corner = Math.floor(block / 3) * 2 * N + (block % 3) * 2;
+  return [N + 1, 1, N, 0].map((step) => corner + step);
+});
 
 // 시계 방향 [위, 오른쪽, 아래, 왼쪽]. 1 볼록, -1 오목, 0 평평
 function edges(id) {
@@ -49,4 +55,4 @@ function place(board, piece, slot) {
 
 const solved = (board) => board.every((piece, slot) => piece === slot);
 
-if (typeof module !== 'undefined') module.exports = { N, S, PAD, PIECE, edges, piecePath, place, solved };
+if (typeof module !== 'undefined') module.exports = { N, S, PAD, PIECES, edges, piecePath, place, solved };
