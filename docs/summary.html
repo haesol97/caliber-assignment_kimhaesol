@@ -4,59 +4,73 @@
 <meta charset="utf-8">
 <title>캘리버과제_김해솔: 왓메우 태국어</title>
 <style>
-  @page { size: A4; margin: 10mm 14mm; }
-  body { font: 9.2pt/1.43 "Malgun Gothic", sans-serif; color: #1c2030; margin: 0 auto; max-width: 182mm; word-break: keep-all; }
-  h1 { font-size: 16pt; margin: 0; }
-  h2 { font-size: 10.8pt; margin: 2.4mm 0 .6mm; color: #2456a6; }
-  p, ul { margin: 0 0 1mm; }
+  @page { size: A4; margin: 9mm 13mm; }
+  body { font: 8.8pt/1.4 "Malgun Gothic", sans-serif; color: #1c2030; margin: 0 auto; max-width: 184mm; word-break: keep-all; }
+  h1 { font-size: 15pt; margin: 0; }
+  h2 { font-size: 10.2pt; margin: 2mm 0 .5mm; color: #2456a6; }
+  p, ul { margin: 0 0 .6mm; }
   ul { padding-left: 4.5mm; }
-  table { border-collapse: collapse; width: 100%; }
-  th, td { border-bottom: .3mm solid #ccd2e0; padding: .8mm 1.5mm; text-align: left; vertical-align: top; }
-  th { background: #f0f3fa; }
-  td:first-child { width: 43mm; }
+  .shots { display: flex; justify-content: space-between; margin: 1.5mm 0; }
+  figure { margin: 0; width: 33mm; text-align: center; }
+  figure img { width: 100%; height: auto; border: .2mm solid #ccd2e0; border-radius: 1.5mm; box-sizing: border-box; }
+  figcaption { font-size: 8pt; font-weight: bold; }
 </style>
 </head>
 <body>
 <h1>왓메우 태국어</h1>
-<p>앱: <a href="https://haesol97.github.io/caliber-assignment_kimhaesol/">https://haesol97.github.io/caliber-assignment_kimhaesol/</a><br>코드: <a href="https://github.com/haesol97/caliber-assignment_kimhaesol">https://github.com/haesol97/caliber-assignment_kimhaesol</a> (README에 단계별 실제 화면 12장)</p>
+<p>앱: <a href="https://haesol97.github.io/caliber-assignment_kimhaesol/">https://haesol97.github.io/caliber-assignment_kimhaesol/</a><br>코드: <a href="https://github.com/haesol97/caliber-assignment_kimhaesol">https://github.com/haesol97/caliber-assignment_kimhaesol</a> (README에 커밋 기록과 단계별 화면 12장)</p>
 
-<h2>해결한 문제와 대상 사용자</h2>
-<p>태국에서 직장을 다니는 한국인 지인 1명입니다. 태국어를 배우고 싶지만 어학당에 갈 시간이 없고, 영어로 설명하는 태국어는 이해하기가 훨씬 어렵다고 했습니다. 듀오링고에는 태국어 과정이 없습니다. 그래서 <b>폰으로, 10분 안팎에, 한국어 설명만으로</b> 태국 생활에 필요한 말을 익히는 웹앱을 만들었습니다.</p>
+<h2>왜 이 문제인가: 해결한 문제와 대상 사용자</h2>
+<p>대상은 <b>태국에서 직장을 다니는 한국인 지인 1명</b>입니다. 태국어를 배우고 싶지만 어학당에 갈 시간이 없고, 영어로 설명하는 태국어는 이해하기가 훨씬 어렵다고 했습니다. 듀오링고에는 태국어 과정이 없습니다. 실제로 불편을 말한 사람이 분명하고, 만든 것을 바로 보여 주고 고칠 수 있어 이 문제를 골랐습니다. 그래서 <b>폰으로, 10분 안팎에, 한국어 설명만으로</b> 필요한 말을 익히는 웹앱을 만들었습니다.</p>
 
 <h2>구현한 것</h2>
 <ul>
-  <li><b>생활 회화 9세션:</b> 인사, 숫자, 가격, 택시, 식당, 직장, 집, 아플 때, 약속. 급한 상황부터 열 수 있게 순서를 잠그지 않았습니다.</li>
-  <li><b>생기초 글자 9세션:</b> 자음, 모음, 받침, 성조, 간판 읽기. 성조는 높낮이 선으로 그려 보여 줍니다.</li>
-  <li><b>남성/여성 말투:</b> 태국어는 말하는 사람에 따라 끝말이 달라, 고른 말투로 문장이 바뀝니다.</li>
-  <li><b>세션마다 퀴즈 10문제와 퍼즐 네 조각:</b> 마지막 3문제는 직접 씁니다. 36조각이 모이면 태국 명소 사진이 완성됩니다.</li>
-  <li><b>잊을 때쯤 다시 묻기:</b> 틀린 문제는 다음 날 홈에 다시 나오고, 이틀에 한 번 받아쓰기 시험(듣고 쓰기 5문제)이 있습니다.</li>
+  <li><b>생활 회화 9세션, 생기초 글자 9세션:</b> 회화는 급한 상황부터 열 수 있고, 글자는 자음, 모음, 받침, 성조, 간판 읽기 순서입니다.</li>
+  <li><b>남성/여성 말투와 성조 선:</b> 고른 말투로 문장이 바뀌고, 성조를 높낮이 선으로 보여 줍니다.</li>
+  <li><b>퀴즈 10문제와 퍼즐 네 조각:</b> 마지막 3문제는 직접 씁니다. 36조각이 모이면 태국 명소 사진이 완성됩니다.</li>
+  <li><b>잊을 때쯤 다시 묻기:</b> 틀린 문제는 다음 날 다시 나오고, 이틀에 한 번 받아쓰기 시험이 있습니다.</li>
+</ul>
+<div class="shots">
+<figure><img src="img/02-home.webp" alt="홈"><figcaption>홈</figcaption></figure>
+<figure><img src="img/03-learn.webp" alt="배우기"><figcaption>배우기</figcaption></figure>
+<figure><img src="img/04-quiz.webp" alt="퀴즈"><figcaption>퀴즈</figcaption></figure>
+<figure><img src="img/10-dictation.webp" alt="받아쓰기"><figcaption>받아쓰기</figcaption></figure>
+<figure><img src="img/09-puzzle-done.webp" alt="퍼즐 완성"><figcaption>퍼즐 완성</figcaption></figure>
+</div>
+
+<h2>의도적으로 제외한 것과 이유</h2>
+<ul>
+  <li><b>2·3개월 여행 회화 코스:</b> AI로 양은 늘릴 수 있지만, 카테고리와 레벨을 나누고 사용자의 태국어 실력과 공부 시간에 따라 다르게 만들어야 한다고 봐서 제외했습니다.</li>
+  <li><b>공개판의 로그인:</b> 만들었지만 껐습니다. 한 사람이 자기 폰으로 쓰는 데 필요 없고, 가입 횟수 제한이 없어 공개하기에 이릅니다. 진도는 기기에 저장됩니다.</li>
+  <li><b>폰 푸시 알림:</b> 서버와 구독 정보 보관이 필요하고, 아이폰은 홈 화면에 추가해야만 받습니다. 대신 다음 날 저녁 8시 일정을 캘린더에 넣습니다.</li>
+  <li><b>전체 음성 녹음:</b> 261개 중 59개만 AI 음성입니다(남성 말투 문장 60개 중 47개 포함). 무료 한도 안에서 사용자가 직접 말할 문장을 우선했고, 나머지는 기기 음성으로 읽습니다.</li>
 </ul>
 
 <h2>처음 생각과 달라진 점</h2>
 <ul>
-  <li><b>대상:</b> 첫 구상은 한국어를 배우는 태국인용이었습니다. 실제로 불편을 말한 사람은 태국에 사는 한국인 지인이라, 만들기 전에 방향을 뒤집었습니다.</li>
+  <li><b>대상:</b> 첫 구상은 한국어를 배우는 태국인용이었지만, 실제로 불편을 말한 사람에 맞춰 만들기 전에 뒤집었습니다.</li>
   <li><b>분량:</b> 하루 1시간을 생각했지만, 어학당에 갈 시간도 없는 사람이라 10분 안팎으로 줄였습니다.</li>
 </ul>
 
 <h2>사용자 반응 및 이후 개선 사항</h2>
 <ul>
-  <li><b>좋았던 점:</b> 다른 언어 앱보다 세밀하게 배울 수 있다고 했습니다. 자음과 모음에서 그치지 않고, 모음에 성조가 붙으면 읽는 법이 어떻게 달라지는지 쉽게 알 수 있는 것을 장점으로 꼽았습니다.</li>
-  <li><b>아쉬운 점과 고친 것:</b> 퍼즐이 더 많고 어려우면 맞추는 재미도 있겠다고 했습니다. 그래서 9조각을 36조각으로 늘리고, 세션마다 서로 맞닿는 4조각을 주어 받자마자 맞춰 볼 수 있게 했습니다. 쓰던 진도는 그대로 이어집니다.</li>
-  <li><b>아직 모르는 것:</b> MVP라 실제로 태국어가 느는지, 계속 쓰게 되는지는 알 수 없습니다. 36조각 판의 반응도 아직 받지 못했습니다. 태국어 내용은 AI 검수만 거쳤고 태국인 확인은 받지 못했습니다.</li>
-  <li><b>앞으로의 방향:</b> 말이 안 통했던 실제 순간으로 회화 주제 바꾸기, 태국인 검수, 코스 늘리기(모음 + 성조 읽기부터), 퍼즐 사진과 난이도 늘리기 순서로 하겠습니다. 검수 전에 코스부터 늘리면 틀린 내용도 함께 늘기 때문입니다.</li>
+  <li><b>좋았던 점:</b> 다른 언어 앱보다 세밀하고, 모음에 성조가 붙으면 읽는 법이 어떻게 달라지는지 쉽게 알 수 있다고 했습니다.</li>
+  <li><b>아쉬운 점과 고친 것:</b> 퍼즐이 더 많고 어려우면 재미있겠다고 해서 9조각을 36조각으로 늘렸습니다. 이 판의 반응은 아직 받지 못했습니다.</li>
+  <li><b>앞으로의 방향:</b> 말이 안 통했던 실제 순간으로 주제 바꾸기, 태국인 검수(아직 AI 검수만 거침), 코스 늘리기, 퍼즐 늘리기 순서입니다. MVP라 실제로 태국어가 느는지는 아직 모릅니다.</li>
 </ul>
 
 <h2>AI 결과를 그대로 쓰지 않고 고친 사례</h2>
 <ul>
-  <li><b>받침 규칙:</b> AI가 쓴 설명대로 읽으면 ปาก(입), มาก(많이)의 성조가 틀렸습니다. 만든 작업과 분리해 따로 실행한 Claude Code 서브에이전트(Claude Opus 5.6)에게 글자와 성조 코스만 검수하게 해서 찾았습니다. 그 뒤 설명을 고쳤고, 성조 규칙을 코드로 옮겨 생기초의 한 음절 예시를 테스트로 대조합니다.</li>
-  <li><b>답이 여러 개인 문제:</b> 상황 연습에 맞는 답이 둘 이상인 문제가 있어 고쳤고, 보기 중 정답이 하나인지 테스트로 확인합니다.</li>
-  <li><b>AI 음성:</b> 24개를 요청했는데 23개만 돌아온 적이 있습니다. 59개를 모두 음성 인식으로 받아써 내용과 순서를 대조했고, 성조가 의심되는 3개는 태국인에게 물어볼 목록에 넣었습니다.</li>
+  <li><b>받침 규칙:</b> AI가 쓴 설명대로 읽으면 ปาก(입), มาก(많이)의 성조가 틀렸습니다. 따로 실행한 Claude Code 서브에이전트(Claude Opus 5.6)에게 글자와 성조 코스만 검수하게 해서 찾았습니다. 설명을 고치고, 성조 규칙을 코드로 옮겨 테스트로 대조합니다.</li>
+  <li><b>답이 여러 개인 문제:</b> 맞는 답이 둘 이상인 상황 문제를 고쳤고, 보기 중 정답이 하나인지 테스트로 확인합니다.</li>
+  <li><b>AI 음성:</b> 24개를 요청했는데 23개만 돌아온 적이 있어, 59개를 모두 음성 인식으로 받아써 대조했습니다.</li>
 </ul>
 
 <h2>틀렸던 판단과 알게 된 과정</h2>
 <ul>
-  <li><b>글자 학습을 뺐던 것:</b> 회화만으로 충분하다고 봤습니다. 첫 버전을 보니 생기초인데 글자와 성조를 읽는 순서가 없어 다시 넣었습니다.</li>
-  <li><b>로그인을 만든 것:</b> 공개를 앞두고 과제 조건과 보안을 다시 점검하면서, 핵심 문제와 무관하고 공개하기엔 위험하다는 것을 알았습니다. 첫 버전 뒤로 작업이 이틀에 걸쳐 늘어난 이유 중 하나입니다.</li>
+  <li><b>글자 학습을 뺐던 것:</b> 회화만으로 충분하다고 봤지만, 첫 버전을 보니 글자와 성조를 읽는 순서가 없어 다시 넣었습니다.</li>
+  <li><b>로그인을 만든 것:</b> 공개 전에 과제 조건과 보안을 점검하면서, 핵심 문제와 무관하고 공개하기엔 위험하다는 것을 알았습니다.</li>
 </ul>
+<p style="font-size:7pt;color:#5a6178;margin-top:1.5mm">퍼즐 사진: Supanut Arunoprayote, CC BY 4.0(Wikimedia Commons), 정사각형으로 자름</p>
 </body>
 </html>
